@@ -926,7 +926,7 @@ class NpcEntity {
     boolean isServantActor() { return role != null && role.toLowerCase(Locale.ROOT).contains("servant"); }
     String animalLine() {
         String kind = creatureKind == null || creatureKind.isBlank() ? "animal" : creatureKind.replace('-', ' ');
-        String owner = companionOf == null || companionOf.isBlank() ? "no direct handler" : "companion of " + companionOf;
+        String owner = companionOf == null || companionOf.isBlank() ? "no direct handler recorded" : "personal handler recorded";
         String behavior = state == null ? "unrecorded" : state;
         return name + " / " + kind + " / " + behavior + " / " + owner;
     }

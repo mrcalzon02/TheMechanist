@@ -37,6 +37,27 @@ final class Milestone02PetInteractionFeedbackSmoke {
         world.npcs.remove(cat);
         require(!PetInteractionFeedbackAuthority.apply(world, cat, 5, 4).allowed(), "stale selection must not mutate absent animal");
 
+        World pen = new World(18L, 24, 24);
+        for (int x = 0; x < pen.w; x++) for (int y = 0; y < pen.h; y++) pen.tiles[x][y] = '.';
+        NpcEntity livestock = AnimalPopulationApi.createAnimal(AnimalPopulationApi.FARM[0], Faction.HIVER, ZoneType.HAB_STACK, 8, 8, new java.util.Random(42), null);
+        pen.npcs.add(livestock);
+        livestock.idleBias = 2;
+        livestock.lastTickTurn = 0;
+        for (int turn = 1; turn <= 120; turn++) livestock.tick(pen, 1, 1, turn, false);
+        require(Math.abs(livestock.x - 8) + Math.abs(livestock.y - 8) <= 2, "livestock must stay near its pen");
+        require(livestock.hunger > 0 && livestock.thirst > 0, "managed animal needs must age");
+        NpcEntity restored = NpcEntity.parseLine(livestock.saveLine(), pen);
+        require(restored != null && restored.hunger == livestock.hunger && restored.thirst == livestock.thirst
+                && restored.homeX == 8 && restored.homeY == 8 && restored.hp == livestock.hp,
+                "animal care and home must survive save and reload");
+
+        NpcEntity owner = new NpcEntity(); owner.id = "DEAD-OWNER"; owner.faction = Faction.HIVER;
+        owner.x = 20; owner.y = 20; owner.hp = 0; pen.npcs.add(owner);
+        NpcEntity orphan = AnimalPopulationApi.createAnimal(AnimalPopulationApi.PETS[0], Faction.HIVER, ZoneType.HAB_STACK, 4, 4, new java.util.Random(43), owner);
+        pen.npcs.add(orphan);
+        for (int turn = 1; turn <= 80; turn++) orphan.tickAnimal(pen, 1, 1, turn);
+        require(Math.abs(orphan.x - 4) + Math.abs(orphan.y - 4) <= 2, "companion must not follow deceased handler");
+
         NpcEntity wild = pet("Sump rat", "wild rat", "Wary");
         wild.creatureKind = "wild-animal";
         requireContains(PetInteractionFeedbackAuthority.describe(wild).feedback(), "not a companion animal", "wild animal denial");

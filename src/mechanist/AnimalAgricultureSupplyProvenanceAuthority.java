@@ -245,6 +245,10 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
                     : feed ? (feedShortage ? "rationed animal feed" : "allocated animal feed")
                     : petCare ? "owned pet supply" : "handler veterinary supply";
             int capacity = animalProduct ? 4 : (petCare ? 3 : 5);
+            if (animalProduct && (animal.hunger >= 15 || animal.thirst >= 15)) {
+                capacity = 1;
+                pressure = pressure + "; animal care deficit reduces output";
+            }
             if (disease && (animalProduct || veterinary)) capacity = Math.min(capacity, 1);
             if (feedShortage && (animalProduct || feed)) capacity = Math.min(capacity, 1);
             String facilityId = animal.provenance == null ? "animal." + animal.id : safe(animal.provenance.originSiteId);

@@ -47,6 +47,28 @@ jobs:
             -d ROOT_build/main-java17-gate/classes \
             @ROOT_build/main-java17-gate/sources.txt
 
+      - name: Run focused animal gameplay diagnostics
+        shell: bash
+        run: |
+          set -uo pipefail
+          classes=ROOT_build/main-java17-gate/classes
+          for smoke in Milestone02PetInteractionFeedbackSmoke Milestone04AnimalAgricultureProvenanceSmoke; do
+            result=PASS
+            timeout 120s java -Djava.awt.headless=true -cp "$classes" "mechanist.$smoke" > "ROOT_build/main-java17-gate/$smoke.log" 2>&1 || result="FAILED or timed out"
+            cat "ROOT_build/main-java17-gate/$smoke.log"
+            echo "- $smoke: $result (diagnostic)" >> "$GITHUB_STEP_SUMMARY"
+            if [ "$result" != PASS ]; then echo "::warning::$smoke $result"; fi
+          done
+
+      - name: Upload animal gameplay diagnostic logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: animal-gameplay-diagnostics-${{ github.sha }}
+          path: ROOT_build/main-java17-gate/Milestone0*Smoke.log
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Verify desktop launcher compiles and installed build identity is honest
         shell: bash
         run: |
