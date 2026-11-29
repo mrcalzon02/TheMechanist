@@ -3904,7 +3904,9 @@ class GamePanel extends LegacyPanelBridgeBase {
             lines.add("No active entity is attached to this conversation surface.");
         } else if (npc.isAnimalActor()) {
             lines.add(npc.isPetActor() ? "Pet interaction surface." : "Animal interaction surface.");
-            lines.add(npc.animalLine());
+            NpcEntity handler = world == null || npc.companionOf == null || npc.companionOf.isBlank() ? null : world.npcById(npc.companionOf);
+            lines.add(safeLabel(npc.state, "Unknown behavior") + " / " + (handler != null && handler.hp > 0 ? "Handler: " + handler.name : "No available personal handler"));
+            if (!"wild-animal".equals(npc.creatureKind)) lines.add("Care: hunger " + npc.hunger + "/20, thirst " + npc.thirst + "/20, rest debt " + npc.sleepDebt + "/30.");
             lines.add("Use the options below to handle animal-specific interaction instead of routing it through humanoid dialogue.");
         } else {
             lines.add("Conversation surface for " + safeLabel(npc.role, "local actor") + ".");
@@ -3930,8 +3932,12 @@ class GamePanel extends LegacyPanelBridgeBase {
         drawDetailBox(g, actions, npc != null && npc.isAnimalActor() ? "Animal Options" : "Conversation Options", lines, null);
         int by = actions.y + actions.height - 36;
         if (npc != null && npc.isAnimalActor()) {
-            PetInteractionFeedbackAuthority.PetInteractionReadout petReadout = PetInteractionFeedbackAuthority.describe(npc);
+            PetInteractionFeedbackAuthority.PetInteractionReadout petReadout = PetInteractionFeedbackAuthority.describe(world, npc, playerX, playerY);
             addOverlayButton(petReadout.actionLabel(), actions.x + 12, by, 96, 28, petReadout.feedback(), this::petActiveAnimal);
+            if (!"wild-animal".equals(npc.creatureKind)) {
+                addOverlayButton("Feed", actions.x + 12, by - 34, 96, 28, "Use carried animal feed or pet food.", () -> careForActiveAnimal(false));
+                addOverlayButton("Water", actions.x + 116, by - 34, 92, 28, "Give carried clean drinking water.", () -> careForActiveAnimal(true));
+            }
             addOverlayButton("Look", actions.x + 116, by, 72, 28, "Inspect this entity in look mode.", this::lookAtActiveInteractionTarget);
             addOverlayButton("Approach", actions.x + 196, by, 92, 28, "Plan movement to a reachable adjacent tile.", () -> approachActiveInteractionTarget(npc.x, npc.y, npc.name));
         } else {
@@ -4899,13 +4905,39 @@ class GamePanel extends LegacyPanelBridgeBase {
         repaint();
     }
 
+    private void careForActiveAnimal(boolean waterCare) {
+        NpcEntity npc = activeInteractionNpc;
+        String block = PetInteractionFeedbackAuthority.reachBlock(world, npc, playerX, playerY);
+        if (!block.isBlank()) { logEvent(block); repaint(); return; }
+        if (!npc.isAnimalActor() || "wild-animal".equals(npc.creatureKind)) { logEvent("This animal is not available for managed care."); repaint(); return; }
+        String state = npc.state == null ? "" : npc.state.toLowerCase(Locale.ROOT);
+        if (state.contains("hostile") || state.contains("attack") || state.contains("fighting") || state.contains("locked") || state.contains("inaccessible")) {
+            logEvent("It is not safe or possible to care for this animal right now."); repaint(); return;
+        }
+        if ((waterCare ? npc.thirst : npc.hunger) <= 0) { logEvent(npc.name + " does not need " + (waterCare ? "water" : "food") + " right now."); repaint(); return; }
+        for (int i = 0; i < inventory.size(); i++) {
+            String item = inventory.get(i);
+            boolean suitable = waterCare ? (ItemQuality.namesMatch(item, "Water bottle") || ItemQuality.namesMatch(item, "Water ration") || ItemQuality.namesMatch(item, "Sealed water ration"))
+                    : (ItemQuality.namesMatch(item, "Animal feed sack") || (npc.isPetActor() && ItemQuality.namesMatch(item, "Pet care bundle")));
+            if (!suitable) continue;
+            inventory.remove(i);
+            if (waterCare) npc.thirst = Math.max(0, npc.thirst - 10);
+            else npc.hunger = Math.max(0, npc.hunger - 10);
+            logEvent("You give " + npc.name + (waterCare ? " clean water." : " animal feed."));
+            advanceTurn(waterCare ? "waters an animal." : "feeds an animal.");
+            repaint(); return;
+        }
+        logEvent(waterCare ? "You need carried clean drinking water." : "You need carried animal feed or suitable pet supplies.");
+        repaint();
+    }
+
     private void petActiveAnimal() {
         NpcEntity npc = activeInteractionNpc;
         if (npc == null || !npc.isAnimalActor()) {
             logEvent("No pet or animal is selected.");
             return;
         }
-        PetInteractionFeedbackAuthority.PetInteractionReadout readout = PetInteractionFeedbackAuthority.apply(npc);
+        PetInteractionFeedbackAuthority.PetInteractionReadout readout = PetInteractionFeedbackAuthority.apply(world, npc, playerX, playerY);
         logEvent(readout.feedback());
         if (!readout.allowed()) {
             lastTargetingReport = readout.feedback();

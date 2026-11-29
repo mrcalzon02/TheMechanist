@@ -74,6 +74,14 @@ final class Milestone04AnimalAgricultureProvenanceSmoke {
                         && loadedProduct.waterSource.contains("Cistern Water Station"),
                 "animal supply depletion and care chain should survive save/load");
 
+        hog.hp = 0;
+        long refill = productReserve.nextRestockWorldTurn;
+        require(!AnimalAgricultureSupplyProvenanceAuthority.purchaseBlock(farm, product, refill).isBlank(),
+                "stale shelf must not sell output from a dead animal at refill");
+        TraderSession deadFarm = trader("Farm after loss");
+        AnimalAgricultureSupplyProvenanceAuthority.apply(deadFarm, farm, Faction.HIVER, refill, 502);
+        require(offer(deadFarm, "Farm animal product crate") == null, "dead farm stock must not refill");
+
         World petMarket = world(98002L, ZoneType.NEUTRAL_CIVILIAN_FLOOR);
         addRoom(petMarket, "Companion Animal Room", "pet bedding, kennel wash point, and handler counter", Faction.HIVER);
         petMarket.npcs.add(animal("PET-1", "Pip the dust-mouse", "pet", "dust-mouse", Faction.HIVER,
@@ -84,7 +92,9 @@ final class Milestone04AnimalAgricultureProvenanceSmoke {
         AnimalAgricultureSupplyReserveRecord petReserve = reserve(petMarket, Faction.HIVER, "Pet care bundle");
         require(petReserve != null && petReserve.animalLabel.contains("Pip")
                         && petReserve.handlerLabel.contains("Sera Coil")
-                        && offer(petTrader, "Pet care bundle") != null,
+                        && offer(petTrader, "Pet care bundle") != null
+                        && offer(petTrader, "Veterinary care kit") != null
+                        && offer(petTrader, "Farm animal product crate") == null,
                 "pet vendor stock should bind to a living owned pet and handler");
 
         World pressure = world(98003L, ZoneType.HAB_STACK);

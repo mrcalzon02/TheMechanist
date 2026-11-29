@@ -189,9 +189,9 @@ class AnimalPopulationApi {
         for(int i=1; i<w.rooms.size(); i++) {
             RoomProfile rp = i < w.roomProfiles.size() ? w.roomProfiles.get(i) : null;
             String low = roomText(rp).toLowerCase(Locale.ROOT);
-            boolean farmish = low.contains("food") || low.contains("kitchen") || low.contains("galley") || low.contains("pantry") || low.contains("cafeteria") || low.contains("hydro") || low.contains("garden") || low.contains("nursery");
-            if(!farmish && !(w.zoneType==ZoneType.HAB_STACK && r.nextDouble()<0.05)) continue;
-            if(r.nextDouble() > farmChanceFor(w, i)) continue;
+            boolean farmish = low.contains("farm") || low.contains("livestock") || low.contains("animal pen") || low.contains("breeding") || low.contains("piggery") || low.contains("fowl");
+            if(!farmish) continue;
+            if(!low.contains("livestock") && !low.contains("animal pen") && r.nextDouble() > farmChanceFor(w, i)) continue;
             int count = 1 + (r.nextDouble()<0.25 ? 1 : 0);
             for(int c=0; c<count; c++) {
                 Point pt = w.randomOpenPointInRoom(w.rooms.get(i));
@@ -263,7 +263,8 @@ class AnimalPopulationApi {
         ArrayList<NpcEntity> owners = new ArrayList<>(w.npcs);
         int made=0, cap=Math.max(2, w.rooms.size()/2);
         for(NpcEntity owner : owners) {
-            if(owner == null || owner.isAnimalActor()) continue;
+            if(owner == null || owner.hp <= 0 || owner.isAnimalActor() || owner.id == null || owner.id.isBlank()) continue;
+            if(w.npcs.stream().anyMatch(animal -> animal != null && animal.hp > 0 && animal.isAnimalActor() && owner.id.equals(animal.companionOf))) continue;
             double chance = petChanceFor(w, owner);
             if(r.nextDouble() > chance) continue;
             Point pt = adjacentOpen(w, owner.x, owner.y, r);
@@ -341,6 +342,7 @@ class AnimalPopulationApi {
         n.name = p == null ? "Uncatalogued animal" : p.displayName;
         n.symbol = n.creatureKind.equals("pet") ? 'p' : (n.creatureKind.equals("farm-animal") ? 'f' : 'w');
         n.hp = p == null ? 6 : Math.max(1, p.hp);
+        n.combatSupport.maximumHp = n.hp;
         n.intellect = n.creatureKind.equals("pet") ? 3 : 2;
         n.portraitIndex = (p == null ? 350 : p.portraitBase) + Math.floorMod(r.nextInt(), 25);
         n.numericId = Math.abs(Objects.hash(n.name, n.animalProfileId, x, y, r.nextInt()));
@@ -1096,7 +1098,21 @@ class NpcEntity {
         if (crowdShuffleCooldown > 0) crowdShuffleCooldown--;
         activeMotionStateIndex = GamePanel.MOTION_STATIONARY;
         selectedMovementModeIndex = chooseMovementModeIndex(turn);
-        if (isAnimalActor()) { tickAnimal(w, px, py, turn); return; }
+        if (isAnimalActor()) {
+            // Managed animals retain their existing behavioral state while needs age.
+            if (!"wild-animal".equals(creatureKind)) {
+                String behavior = state;
+                updateNeeds(turn, previousTickTurn);
+                state = behavior;
+                if (w != null && turn % Math.max(2, idleBias) == 0) {
+                    if (hunger >= 4) NeedSupplyInteractionAuthority.applyNpcNeedAtProvider(w, this, "food");
+                    if (thirst >= 4) NeedSupplyInteractionAuthority.applyNpcNeedAtProvider(w, this, "water");
+                    if (sleepDebt >= 5) NeedSupplyInteractionAuthority.applyNpcNeedAtProvider(w, this, "sleep");
+                    state = behavior;
+                }
+            }
+            tickAnimal(w, px, py, turn); return;
+        }
         updateNeeds(turn, previousTickTurn);
         updateRoutine(turn);
         if (turn % idleBias != 0) return;
@@ -1110,16 +1126,32 @@ class NpcEntity {
 
     void tickAnimal(World w, int px, int py, int turn) {
         if (w == null) return;
-        if (isPetActor() && companionOf != null && !companionOf.isBlank()) {
+        if (state != null && (state.equalsIgnoreCase("Sleep") || state.equalsIgnoreCase("Sleeping") || state.equalsIgnoreCase("Caged") || state.equalsIgnoreCase("Restrained"))) return;
+        if ("Hostile".equalsIgnoreCase(state)) {
+            if (Math.abs(x-px)+Math.abs(y-py) <= 8) stepToward(w, px, py, px, py);
+            return;
+        }
+        if ((isPetActor() || "kennel-animal".equals(creatureKind)) && companionOf != null && !companionOf.isBlank()) {
             NpcEntity owner = w.npcById(companionOf);
-            if (owner != null) {
+            if (owner != null && owner.hp > 0 && !owner.isAnimalActor() && owner.faction == faction) {
                 int d = Math.abs(x-owner.x)+Math.abs(y-owner.y);
                 if (d > 1) { stepToward(w, owner.x, owner.y, px, py); return; }
                 if (turn % Math.max(2, idleBias) == 0) wanderNear(w, owner.x, owner.y, 2, px, py, turn);
                 return;
             }
         }
-        if ("Hostile".equalsIgnoreCase(state) && Math.abs(x-px)+Math.abs(y-py) <= 8) { stepToward(w, px, py, px, py); return; }
+        if ("farm-animal".equals(creatureKind) || "kennel-animal".equals(creatureKind) || isPetActor()) {
+            if (Math.abs(x-homeX)+Math.abs(y-homeY) > 2) { stepToward(w, homeX, homeY, px, py); return; }
+            if (turn % Math.max(2, idleBias) == 0) {
+                int room = w.roomIdAt(homeX, homeY);
+                int[][] dirs = {{1,0},{-1,0},{0,1},{0,-1},{0,0}};
+                int[] dir = dirs[Math.floorMod(Objects.hash(id, w.seed, homeX, homeY, turn), dirs.length)];
+                int nx = x+dir[0], ny = y+dir[1];
+                if (Math.abs(nx-homeX)+Math.abs(ny-homeY) <= 2 && canNpcStep(w,nx,ny,px,py)
+                        && (room < 0 || w.roomIdAt(nx,ny) == room)) moveTo(nx,ny);
+            }
+            return;
+        }
         if (turn % Math.max(2, idleBias) == 0) wander(w, turn, px, py);
     }
 

@@ -20,6 +20,23 @@ final class Milestone02PetInteractionFeedbackSmoke {
         require(!hostile.allowed(), "hostile pet should block affection");
         requireContains(hostile.feedback(), "hostile", "hostile denial");
 
+        NpcEntity tiny = pet("Dog", "song-rat", "Idle");
+        tiny.hp = 2; tiny.combatSupport.maximumHp = 2;
+        require(PetInteractionFeedbackAuthority.describe(tiny).allowed(), "healthy small animal can be handled");
+        require("Nose Boop".equals(PetInteractionFeedbackAuthority.describe(tiny).actionLabel()), "species profile outranks name");
+        tiny.hp = 0;
+        require(!PetInteractionFeedbackAuthority.describe(tiny).allowed(), "dead pet cannot be handled");
+        cat.state = "Frightened";
+        require(!PetInteractionFeedbackAuthority.describe(cat).allowed(), "frightened pet should block affection");
+        cat.state = "Working";
+        require(!PetInteractionFeedbackAuthority.describe(cat).allowed(), "working pet should block affection");
+        cat.state = "Idle"; cat.x = 5; cat.y = 5;
+        World world = new World(17L, 20, 20); world.npcs.add(cat);
+        require(!PetInteractionFeedbackAuthority.apply(world, cat, 1, 1).allowed() && "Idle".equals(cat.state), "remote petting must not mutate behavior");
+        require(PetInteractionFeedbackAuthority.apply(world, cat, 5, 4).allowed(), "adjacent petting should work");
+        world.npcs.remove(cat);
+        require(!PetInteractionFeedbackAuthority.apply(world, cat, 5, 4).allowed(), "stale selection must not mutate absent animal");
+
         NpcEntity wild = pet("Sump rat", "wild rat", "Wary");
         wild.creatureKind = "wild-animal";
         requireContains(PetInteractionFeedbackAuthority.describe(wild).feedback(), "not a companion animal", "wild animal denial");

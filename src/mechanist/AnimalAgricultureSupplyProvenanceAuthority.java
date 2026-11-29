@@ -107,6 +107,7 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
             ensureOffer(trader, "Veterinary care kit", "finite care stock for local animals and handlers.");
         }
         if (petAnimal) {
+            ensureOffer(trader, "Animal feed sack", "finite feed allocated to local companion and kennel animals.");
             ensureOffer(trader, "Pet care bundle", "finite supplies tied to a local pet or kennel animal.");
             ensureOffer(trader, "Veterinary care kit", "finite care stock for local animals and handlers.");
         }
@@ -136,8 +137,7 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
                 reserve = create(world, owner, offer.name, source, worldTurn);
                 world.animalAgricultureSupplyReserves.add(reserve);
             }
-            refresh(reserve, worldTurn);
-            if (reserve.remaining <= 0) {
+            if (!synchronize(world, reserve, worldTurn, true) || reserve.remaining <= 0) {
                 trader.offers.remove(offer);
                 removed++;
                 continue;
@@ -157,7 +157,7 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
         if (offer == null || offer.animalAgricultureReserveId == null || offer.animalAgricultureReserveId.isBlank()) return "";
         AnimalAgricultureSupplyReserveRecord reserve = reserveById(world, offer.animalAgricultureReserveId);
         if (reserve == null) return "its animal/agriculture supply ledger is unavailable";
-        refresh(reserve, worldTurn);
+        if (!synchronize(world, reserve, worldTurn, false)) return "its recorded source is no longer available; reopen trade to refresh supply";
         return reserve.remaining > 0 ? "" : reserve.sourceLabel + " is depleted until world turn " + reserve.nextRestockWorldTurn;
     }
 
@@ -165,8 +165,7 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
         if (offer == null || offer.animalAgricultureReserveId == null || offer.animalAgricultureReserveId.isBlank()) return true;
         AnimalAgricultureSupplyReserveRecord reserve = reserveById(world, offer.animalAgricultureReserveId);
         if (reserve == null) return false;
-        refresh(reserve, worldTurn);
-        if (reserve.remaining <= 0) return false;
+        if (!synchronize(world, reserve, worldTurn, false) || reserve.remaining <= 0) return false;
         reserve.remaining--;
         return true;
     }
@@ -229,9 +228,9 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
         boolean importsClosed = importRestricted(world);
         String pressure = pressureLine(disease, feedShortage, importsClosed);
 
-        NpcEntity animal = animalProduct || feed || veterinary
-                ? findAnimal(world, faction, "farm-animal", "kennel-animal")
-                : (petCare ? findAnimal(world, faction, "pet", "kennel-animal") : null);
+        NpcEntity animal = animalProduct ? findAnimal(world, faction, "farm-animal")
+                : (feed || veterinary ? findAnimal(world, faction, "farm-animal", "kennel-animal", "pet")
+                : (petCare ? findAnimal(world, faction, "pet", "kennel-animal") : null));
         if (animal != null) {
             int roomId = world.roomIdAt(animal.x, animal.y);
             String room = animalRoomLabel(world, animal, roomId);
@@ -255,7 +254,9 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
                     Math.max(1, capacity), days(animalProduct ? 3 : 5));
         }
 
-        for (ZoneProductionOutputRecord output : ProductionFacilityOutputSimulationApi.parseProductionLedger(world.zoneProductionHistory)) {
+        // Animal products require a living farm animal, not a kennel or unrelated crop output.
+        if (animalProduct) return null;
+        if (seed || fungus || cloning) for (ZoneProductionOutputRecord output : ProductionFacilityOutputSimulationApi.parseProductionLedger(world.zoneProductionHistory)) {
             String text = (safe(output.facilityId) + " " + safe(output.facilityPurpose) + " "
                     + safe(output.outputFocus) + " " + safe(output.sampleItems)).toLowerCase(Locale.ROOT);
             if (!agricultureText(text) || !controllerCompatible(faction, output.controller)) continue;
@@ -436,6 +437,33 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
                 || name.equals("pet care bundle") || name.equals("veterinary care kit")
                 || name.equals("cloning sample ampoule") || name.equals("seed culture tray")
                 || name.equals("fungus starter mat");
+    }
+
+    /** Revalidate live origin and current pressure at both shelf creation and purchase. */
+    private static boolean synchronize(World world, AnimalAgricultureSupplyReserveRecord reserve, long worldTurn, boolean allowRebind) {
+        Source source = resolveSource(world, reserve.faction, reserve.itemName);
+        if (source == null) {
+            reserve.remaining = 0;
+            return false;
+        }
+        boolean changed = !Objects.equals(reserve.sourceKind, source.kind())
+                || !Objects.equals(reserve.sourceFacilityId, source.facilityId())
+                || !Objects.equals(reserve.animalId, source.animalId());
+        if (changed && !allowRebind) return false;
+        if (changed) {
+            reserve.remaining = 0;
+            reserve.nextRestockWorldTurn = Math.max(0L, worldTurn) + source.restockTurns();
+        }
+        reserve.sourceKind = source.kind(); reserve.sourceLabel = source.label();
+        reserve.sourceFacilityId = source.facilityId(); reserve.animalId = source.animalId();
+        reserve.animalLabel = source.animalLabel(); reserve.breederOrOwner = source.breederOrOwner();
+        reserve.penOwner = source.penOwner(); reserve.handlerLabel = source.handler();
+        reserve.feedSource = source.feed(); reserve.waterSource = source.water(); reserve.careSource = source.care();
+        reserve.goodsClass = source.goodsClass(); reserve.eventPressure = source.pressure(); reserve.route = source.route();
+        reserve.capacity = source.capacity(); reserve.remaining = Math.min(reserve.remaining, reserve.capacity);
+        reserve.restockIntervalTurns = source.restockTurns();
+        refresh(reserve, worldTurn);
+        return true;
     }
 
     private static void refresh(AnimalAgricultureSupplyReserveRecord reserve, long worldTurn) {
