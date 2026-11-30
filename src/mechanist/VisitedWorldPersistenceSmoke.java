@@ -34,6 +34,8 @@ final class VisitedWorldPersistenceSmoke {
         GamePanel game = new GamePanel();
         game.timer.stop();
         int x = -1, y = -1;
+        int roomId = -1;
+        java.awt.Rectangle annex = null;
         char[][] expected;
         try {
             WorldSetupSettings setup = WorldSetupSettings.standard();
@@ -47,6 +49,11 @@ final class VisitedWorldPersistenceSmoke {
             }
             require(x >= 0, "no excavatable wall fixture found");
             original.tiles[x][y] = '.';
+            annex = unallocatedFootprint(original);
+            roomId = original.rooms.size();
+            RuntimeRoomGeometryAuthority.append(original, annex,
+                    new RoomProfile("Persistent room probe", "A post-generation geometry probe.", 0,
+                            Faction.NONE, new String[0], new char[0]), Faction.HIVER, false);
             original.npcs.clear(); // An empty population is authoritative, too.
             expected = Arrays.stream(original.tiles).map(char[]::clone).toArray(char[][]::new);
             game.atlas.floor = 5;
@@ -87,6 +94,10 @@ final class VisitedWorldPersistenceSmoke {
             require(Arrays.deepEquals(expected, previous.tiles), "previous floor terrain changed after restart");
             require(previous.tiles[x][y] == '.', "previously excavated wall was lost");
             require(previous.npcs.isEmpty(), "cleared previous-floor NPCs respawned");
+            require(annex.equals(previous.rooms.get(roomId)) && previous.roomIdAt(annex.x, annex.y) == roomId
+                    && previous.roomFaction(roomId) == Faction.HIVER
+                    && "Persistent room probe".equals(previous.roomProfile(roomId).name),
+                    "post-generation room geometry or ownership was lost from the disk slot");
             resumed.world = previous;
             resumed.xp += 7; // Unsaved progress must survive a failed load.
             int unsavedXp = resumed.xp;
@@ -117,6 +128,16 @@ final class VisitedWorldPersistenceSmoke {
             } catch (IllegalStateException expectedFailure) { }
             System.out.println("VisitedWorldPersistenceSmoke PASS inactiveFloor=true exactTiles=true clearedPopulation=true lazyRestore=true carryForward=true invalidRejected=true failedLoadPreserved=true embeddedDefinition=true");
         } finally { resumed.shutdownRuntime(); }
+    }
+
+    private static java.awt.Rectangle unallocatedFootprint(World world) {
+        for (int x = 2; x < world.w - 4; x++) for (int y = 2; y < world.h - 4; y++) {
+            boolean empty = true;
+            for (int cx = x; cx < x + 3; cx++) for (int cy = y; cy < y + 3; cy++)
+                empty &= world.roomIdAt(cx, cy) < 0;
+            if (empty) return new java.awt.Rectangle(x, y, 3, 3);
+        }
+        throw new AssertionError("no free footprint on generated floor");
     }
 
     private static void require(boolean condition, String message) {

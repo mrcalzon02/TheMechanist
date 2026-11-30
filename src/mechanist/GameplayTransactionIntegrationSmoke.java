@@ -67,8 +67,105 @@ final class GameplayTransactionIntegrationSmoke {
             require(game.carriedScript == script + order.payout && game.turn == completedTurn,
                     "completed mission paid twice");
             verifyIssuedMissions(game, clerk);
-            System.out.println("GameplayTransactionIntegrationSmoke PASS finiteProof=true persistedDepletion=true localPayout=true noReplay=true recovery=true bounty=true");
+            verifyCrafting(game);
+            verifyExcavationAndSurvey(game);
+            System.out.println("GameplayTransactionIntegrationSmoke PASS finiteProof=true persistedDepletion=true localPayout=true noReplay=true recovery=true bounty=true crafting=true excavatedRoom=true");
         } finally { game.shutdownRuntime(); }
+    }
+
+    private static void verifyExcavationAndSurvey(GamePanel game) {
+        game.world = rockFixture();
+        game.inventory.clear(); game.baseStorage.clear(); game.baseObjects.clear();
+        game.roomOwnershipHistory.clear();
+        game.baseClaimed = false; game.claimedRoomId = -1; game.fatigue = 0;
+        game.playerX = 7; game.playerY = 5;
+        int turn = game.turn;
+        game.excavateLookTarget(7, 6);
+        require(game.turn == turn && game.world.tiles[7][6] == '#', "unarmed excavation changed the wall");
+        game.addInventoryItem("Tool bundle", null);
+        game.excavateLookTarget(7, 8);
+        require(game.turn == turn && game.world.tiles[7][8] == '#', "remote excavation changed the wall");
+        game.excavateLookTarget(7, 6);
+        game.playerY = 6;
+        for (int y = 7; y <= 9; y++) {
+            game.excavateLookTarget(7, y);
+            game.playerY = y;
+            game.excavateLookTarget(6, y); game.excavateLookTarget(8, y);
+        }
+        game.activateCurrentRoomControl();
+        require(!game.baseClaimed && game.world.runtimeRoomIds.isEmpty(), "open alcove was surveyed without a door");
+        game.playerY = 5;
+        BuildRecipe door = BuildRecipe.reinforcedDoor();
+        game.pendingBuildRecipe = door;
+        game.buildX = 7; game.buildY = 6;
+        game.supplies = door.supplyCost; game.machineParts = door.partCost;
+        door.componentCosts.forEach((item, count) -> {
+            for (int i = 0; i < count; i++) game.addInventoryItem(item, null);
+        });
+        game.confirmBuildPlacement();
+        BaseObject site = game.baseObjectAt(7, 6);
+        require(site != null && site.underConstruction, "real door construction did not stage");
+        ProgressiveConstructionAuthority.contribute(game, site, door.baseTurns, false);
+        require(!site.underConstruction && game.isDoorTile(game.world.tiles[7][6]), "staged door did not complete");
+        game.playerY = 7;
+        game.activateCurrentRoomControl();
+        require(game.baseClaimed && game.claimedRoomId == 0 && game.world.roomFaction(0) == Faction.HIVER
+                && game.world.roomIdAt(6, 9) == 0 && game.world.roomIdAt(7, 5) < 0,
+                "survey failed to claim only the physical enclosure: " + game.eventLog);
+        Properties saved = new Properties(); Persistence.writeWorldState(game.world, saved);
+        World loaded = rockFixture(); Persistence.readWorldState(loaded, saved);
+        Persistence.readWorldState(loaded, saved);
+        require(loaded.rooms.size() == 1 && loaded.roomFaction(0) == Faction.HIVER
+                && loaded.roomIdAt(6, 9) == 0 && loaded.tiles[6][9] == '.'
+                && game.isDoorTile(loaded.tiles[7][6]), "modified terrain, room geometry or ownership did not survive reload");
+    }
+
+    private static World rockFixture() {
+        World world = new World(66731L, 16, 16);
+        for (char[] column : world.tiles) java.util.Arrays.fill(column, '#');
+        for (int x = 5; x <= 9; x++) world.tiles[x][5] = '.';
+        return world;
+    }
+
+    private static void verifyCrafting(GamePanel game) {
+        game.world = new World(88911L, 16, 16);
+        for (char[] column : game.world.tiles) java.util.Arrays.fill(column, '.');
+        game.inventory.clear(); game.rebuildItemContainersFromLegacyLists();
+        game.baseObjects.clear();
+        BaseObject bench = new BaseObject("Scrap Workbench", 'w', 7, 7, 0, 0);
+        game.baseObjects.add(bench);
+        game.panelMode = GamePanel.PanelMode.CRAFTING;
+        game.unlockedKnowledges.clear();
+        game.unlockedKnowledges.add("Civilian Provisioning Patterns");
+        game.unlockedKnowledges.add("Junk Fabrication Patterns");
+        game.playerX = 3; game.playerY = 7;
+        game.fatigue = 0;
+        game.supplies = 20;
+        game.selectedCraftingRecipe = CraftingRecipe.byName("Civic Emergency Ration Pack");
+        int supplies = game.supplies, turn = game.turn;
+        game.craftSelectedRecipe();
+        require(game.turn == turn && game.supplies == supplies && game.inventory.isEmpty(),
+                "remote workbench craft spent time or materials");
+        game.playerX = 6;
+        require(game.visibleCraftingRecipesForCurrentSurface().stream().anyMatch(r -> "Scrap Padded Coat".equals(r.name)),
+                "learned doctrine did not reveal the armor recipe");
+        game.addInventoryItem("Reclaimed textile bundle", null);
+        int xp = game.xp;
+        for (String name : new String[]{"Civic Emergency Ration Pack", "Hiver Rebar Maul", "Scrap Padded Coat"}) {
+            CraftingRecipe recipe = CraftingRecipe.byName(name);
+            game.selectCraftingRecipeFromPanel(recipe);
+            int before = game.supplies, skillBefore = game.xp;
+            game.craftSelectedRecipe();
+            require(game.supplies == before - recipe.effectiveSuppliesCost() && game.xp == skillBefore + recipe.xpGain,
+                    "recipe did not spend materials and award XP: " + name + " " + game.eventLog);
+            require(game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY).itemInstanceIds.stream()
+                    .map(game.itemInstances::get).anyMatch(i -> ItemQuality.namesMatch(i.displayName, recipe.outputBaseItem)
+                            && i.provenance != null && ProductionMachineIdentityAuthority.evaluate(bench)
+                                    .provenanceLabel().equals(i.provenance.producingMachine)),
+                    "recipe output lacks the actual workbench provenance: " + name);
+        }
+        require(game.xp > xp && !game.inventory.contains("Reclaimed textile bundle"),
+                "crafting did not advance progression and consume the named armor input");
     }
 
     private static void verifyIssuedMissions(GamePanel game, NpcEntity clerk) throws Exception {

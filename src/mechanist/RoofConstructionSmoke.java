@@ -43,9 +43,13 @@ final class RoofConstructionSmoke {
             int before=game.supplies;game.confirmBuildPlacement();
             require(game.supplies==before,"Duplicate roof must not charge materials");
             require(game.rawCanPlacePendingBuildAt(11,11).contains("supporting wall"),"Floating roof must be refused");
+            game.playerX=5; game.playerY=4;
+            game.activateCurrentRoomControl();
+            require(game.baseClaimed && game.world.roomIdAt(6,6)==game.claimedRoomId
+                    && game.world.roomIdAt(2,5)<0,"paid walls and door must form a claimable room");
             build(game,BuildRecipe.cot(),5,5);
             require(game.baseObjectAt(5,5)!=null,"Furniture must remain buildable beneath completed roof");
-            System.out.println("RoofConstructionSmoke PASS walls=15 door=1 roofTiles=9 paidPerTile=true duplicateAtomic=true unsupportedDenied=true furnitureBelow=true");
+            System.out.println("RoofConstructionSmoke PASS walls=15 door=1 roofTiles=9 paidPerTile=true duplicateAtomic=true unsupportedDenied=true furnitureBelow=true surveyedBuiltRoom=true");
         } finally {game.shutdownRuntime();}
     }
     private static BaseObject build(GamePanel game,BuildRecipe recipe,int x,int y) {

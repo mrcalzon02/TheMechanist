@@ -159,6 +159,8 @@ final class Milestone03ProductionFatiguePressureSmoke {
 
     private static GamePanel craftGame() {
         GamePanel game = new GamePanel();
+        game.world = new World(77831L, 24, 24);
+        game.playerX = game.playerY = 5;
         if (game.timer != null) game.timer.stop();
         game.eventLog.clear();
         game.baseObjects.clear();

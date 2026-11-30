@@ -54,6 +54,7 @@ final class KnowledgeProgressionIntegrationSmoke {
             CraftingRecipe research = CraftingRecipe.byName("Micro Lab Research Packet");
             check(research.visibleTo(resumed), "earned doctrine exposes its actual recipe");
             BaseObject lab = new BaseObject("EMM Micro Lab", 'l', 3, 1, 0, 0);
+            resumed.playerX = 2; resumed.playerY = 1;
             resumed.baseObjects.add(lab);
             resumed.addInventoryItem("Construction supplies", null);
             resumed.addInventoryItem("Machine part", null);

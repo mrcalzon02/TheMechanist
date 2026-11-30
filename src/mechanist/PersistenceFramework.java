@@ -398,6 +398,7 @@ class Persistence {
         put(p,"world.lightNoiseSummary",w.lightNoiseSummary==null?"":w.lightNoiseSummary);
         ArrayList<String> npcs=new ArrayList<>(); for(NpcEntity n:w.npcs) npcs.add(n.saveLine()); put(p,"world.npcs",encList(npcs));
         PlayerAnimalAuthority.write(w, p);
+        RuntimeRoomGeometryAuthority.write(w, p);
         ArrayList<String> repl=new ArrayList<>(); for(PersonnelReplacementRequest rr:w.replacementQueue) repl.add(rr.saveLine()); put(p,"world.personnelReplacements",encList(repl));
         ArrayList<String> popLedgers=new ArrayList<>(); for(RoomPopulationLedger pl:w.roomPopulationLedgers) popLedgers.add(pl.saveLine()); put(p,"world.populationLedgers",encList(popLedgers));
         ArrayList<String> crecheCohorts=new ArrayList<>(); for(CrecheCohortRecord cc:w.crecheCohorts) if(cc!=null) crecheCohorts.add(cc.saveLine()); put(p,"world.crecheCohorts",encList(crecheCohorts));
@@ -419,6 +420,7 @@ class Persistence {
     }
     static void readWorldState(World w, Properties p) {
         if (w == null) return;
+        RuntimeRoomGeometryAuthority.read(w, p);
         TileStructureAuthority.read(w, p);
         String clutterVersion = p.getProperty("world.architecturalClutter.version");
         if (clutterVersion != null) {

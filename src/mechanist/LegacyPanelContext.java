@@ -3280,6 +3280,10 @@ class GamePanel extends LegacyPanelBridgeBase {
                 addOverlayButton("Locate Seller", linesBox.x + 110, by, 118, 28,
                         "Mark the nearest physical vendor for this room's construction plan on Map and check route access.",
                         () -> locateRoomPlanSeller(roomTargetX, roomTargetY));
+            } else if (PlayerRoomFormationAuthority.rockTarget(this, roomTargetX, roomTargetY)) {
+                addOverlayButton("Excavate", linesBox.x + 110, by, 118, 28,
+                        "Clear adjacent unclaimed rock using a carried tool bundle or shovel.",
+                        () -> excavateLookTarget(roomTargetX, roomTargetY));
             }
         }
         if (panelMode == PanelMode.COMBAT) {
@@ -6210,6 +6214,12 @@ class GamePanel extends LegacyPanelBridgeBase {
                 RoomOwnershipAuthority.applyCurrentRoomAction(this));
         repaint();
     }
+
+    void excavateLookTarget(int x, int y) {
+        String problem = PlayerRoomFormationAuthority.excavate(this, x, y);
+        if (problem != null) logEvent(problem);
+        repaint();
+    }
     void locateRoomPlanSeller(int roomX, int roomY) {
         RoomBlueprintVendorGuidanceAuthority.Guidance guidance =
                 RoomBlueprintVendorGuidanceAuthority.forTile(this, roomX, roomY);
@@ -7290,6 +7300,11 @@ class GamePanel extends LegacyPanelBridgeBase {
         }
         BaseObject machine = recipe.requiredMachine(this);
         String problem = recipe.blockingProblemForMachine(this, machine);
+        if (problem == null && (world == null || !baseObjects.contains(machine)
+                || !world.inBounds(machine.x, machine.y) || machine.underConstruction
+                || Math.max(Math.abs(playerX - machine.x), Math.abs(playerY - machine.y)) > 1
+                || !StructuralScaleCombatAuthority.clearLine(world, playerX, playerY, machine.x, machine.y)))
+            problem = "move next to a completed " + recipe.machineName() + " before crafting.";
         if (problem != null) {
             logEvent("Cannot craft " + recipe.name + ": " + problem);
             repaint();
@@ -7745,12 +7760,10 @@ class GamePanel extends LegacyPanelBridgeBase {
         BaseObject operatedMachine = activeWorkbenchProductionMachine();
         if (operatedMachine != null) return operatedMachine;
         char symbol = recipe.machineSymbol == ' ' ? 'w' : recipe.machineSymbol;
-        BaseObject exact = firstBaseObject(symbol);
-        if (exact != null) return exact;
-        for (BaseObject object : baseObjects) {
-            if (object != null && !FactionPhysicalConstructionAuthority.isFactionManaged(object)) return object;
-        }
-        return null;
+        return baseObjects.stream().filter(b -> b != null && b.symbol == symbol && !b.underConstruction
+                        && !FactionPhysicalConstructionAuthority.isFactionManaged(b))
+                .min(Comparator.comparingInt(b -> Math.max(Math.abs(playerX - b.x), Math.abs(playerY - b.y))))
+                .orElse(null);
     }
     void consumeInventoryNamed(String item) {
         if (item == null || item.isBlank()) return;
@@ -7808,7 +7821,7 @@ class GamePanel extends LegacyPanelBridgeBase {
     }
     boolean isInClaimedRoom(int x, int y) {
         if (!baseClaimed) return false;
-        if (world != null && claimedRoomId < world.rooms.size() && claimedRoomId < world.roomFactions.size()
+        if (world != null && claimedRoomId >= 0 && claimedRoomId < world.rooms.size() && claimedRoomId < world.roomFactions.size()
                 && world.roomFaction(claimedRoomId) == Faction.HIVER
                 && RoomOwnershipAuthority.hasAuthoritativePlayerClaim(this, claimedRoomId)) {
             return world.roomIdAt(x, y) == claimedRoomId;

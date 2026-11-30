@@ -876,6 +876,7 @@ final class FactionRoomShellConstructionAuthority {
                     ? transferAssignedWorkers(world, marker, spec, faction, roomId)
                     : bindPersistedAnnexLedger(world, marker, spec, faction, roomId);
             reoverlayRuntimeObjects(game, spec);
+            world.runtimeRoomIds.add(roomId);
             return new StampResult(true, false, roomId, transferred, "",
                     "Room shell and workforce ledger committed atomically.");
         } catch (RuntimeException failure) {

@@ -1,5 +1,12 @@
 # Development History
 
+### Gameplay audit: excavation, room formation and equipment crafting (2026-11-30)
+
+- Look now offers excavation of adjacent, unclaimed solid rock with carried tools. The action leaves existing rooms, building reservations, fixtures and map edges alone, costs time and fatigue, and saves the changed terrain. Survey Room on the map claims a clear bounded rectangle with completed walls and a usable doorway, whether carved from rock or built in abandoned space.
+- Rooms added by survey or faction construction persist their geometry and profiles before the save restores ownership and occupants. Checks exercised an excavated enclosure, a paid wall, door and roof enclosure that can be furnished, and post-generation room geometry and ownership surviving an actual disk save from another floor. Existing room ownership and faction shell checks passed.
+- Manual craft execution validates that its completed machine still exists within reach. General Crafting selects the nearest compatible completed station. The basic padded coat recipe uses reclaimed textile and the existing Junk Fabrication Patterns doctrine. A gameplay regression crafts a ration, a weapon and a coat, checks their workbench provenance, material use and XP, and rejects a distant craft without spending time or supplies. Existing fatigue and earned-knowledge crafting checks passed.
+- All 256 local Gate 3 cases passed at the preceding animal checkpoint, as did GitHub Java 17, milestone, multiplayer and visual verification. The updated suite is rerunning on the excavation and crafting changes.
+
 ### Gameplay audit: animal acquisition and breeding (2026-11-30)
 
 - Added a buildable Animal Pen with paid construction and four places for animals, including reserved births. A player can adopt an unowned feral dog or buy an actual pet or farm animal through a nearby authorized handler. Transfers check ownership, faction standing, physical reach, price and room before moving the existing animal into the enclosure.

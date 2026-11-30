@@ -172,6 +172,7 @@ class World {
     ArrayList<DraughtCustodyRecord> draughtCustodyRecords = new ArrayList<>();
     ArrayList<AnimalAgricultureSupplyReserveRecord> animalAgricultureSupplyReserves = new ArrayList<>();
     final Map<String, PlayerAnimalAuthority.Custody> playerAnimals = new LinkedHashMap<>();
+    final ArrayList<Integer> runtimeRoomIds = new ArrayList<>();
     ArrayList<RawMaterialSupplyReserveRecord> rawMaterialSupplyReserves = new ArrayList<>();
     ArrayList<ShipmentProvenanceRecord> shipmentRecords = new ArrayList<>();
     ArrayList<DeferredFactionLedgerRecord> deferredFactionLedgers = new ArrayList<>();

@@ -119,7 +119,7 @@ final class RoomOwnershipAuthority {
     static String currentActionLabel(GamePanel game) {
         if (game == null || game.world == null) return "Room Control";
         int roomId = game.world.roomIdAt(game.playerX, game.playerY);
-        if (!validRoom(game.world, roomId)) return "Room Control";
+        if (!validRoom(game.world, roomId)) return "Survey Room";
         Faction owner = game.world.roomFaction(roomId);
         if (owner == Faction.NONE && (!game.baseClaimed || game.claimedRoomId == roomId)) return "Claim Room";
         if (owner == Faction.HIVER && game.baseClaimed && game.claimedRoomId == roomId) return "Abandon Room";
@@ -130,7 +130,7 @@ final class RoomOwnershipAuthority {
     static String currentActionTooltip(GamePanel game) {
         if (game == null || game.world == null) return "Inspect current room control and acquisition paths.";
         int roomId = game.world.roomIdAt(game.playerX, game.playerY);
-        if (!validRoom(game.world, roomId)) return "Stand inside a recognized room to inspect or change its control.";
+        if (!validRoom(game.world, roomId)) return "Claim a clear enclosed rectangle with a doorway, 3 by 3 to 8 by 8 tiles.";
         return acquisitionGuidance(game, roomId, game.world.roomFaction(roomId));
     }
 
@@ -138,7 +138,7 @@ final class RoomOwnershipAuthority {
         if (game == null || game.world == null) return blocked("Room control unavailable: no world is loaded.");
         int roomId = game.world.roomIdAt(game.playerX, game.playerY);
         if (!validRoom(game.world, roomId)) {
-            return blocked("Room control blocked: stand inside a recognized room before changing control.");
+            return PlayerRoomFormationAuthority.survey(game);
         }
         Faction owner = game.world.roomFaction(roomId);
         if (owner == Faction.NONE) return claimCurrentRoom(game);

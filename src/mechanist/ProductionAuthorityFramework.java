@@ -660,6 +660,9 @@ class CraftingRecipe {
         r.add(new CraftingRecipe("Rite-Forged Machine Part", "Machine part", Faction.MECHANICUS, "Scrap-Forging Doctrine", 'f', 1, 0, 1, 1, 10, 3, 1, "Mechanics", "Forge detritus and supplies into a machine component under Mechanicus-style rites.").input("Mechanical detritus",1));
         r.add(new CraftingRecipe("Security Data Spike", "Data spike", Faction.ARBITES, "Security Cogitator Rites", 'x', 1, 2, 1, 1, 12, 4, 1, "Security", "Converts parts and sanctioned logic into a single-use electronic intrusion tool."));
         r.add(new CraftingRecipe("Hiver Rebar Maul", "Rebar maul", Faction.SCAVENGER, "Junk Fabrication Patterns", 'w', 1, 0, 1, 1, 6, 2, 0, "Melee", "Turns construction trash into a blunt weapon with honest mass and dishonest intent."));
+        r.add(new CraftingRecipe("Scrap Padded Coat", "Padded coat", Faction.SCAVENGER, "Junk Fabrication Patterns",
+                'w', 1, 0, 1, 1, 8, 2, 0, "Mechanics", "Layer reclaimed textile into a basic protective coat.")
+                .input("Reclaimed textile bundle", 1));
         r.add(new CraftingRecipe("Jury-Rigged Zip Pistol", "Zip pistol", Faction.SCAVENGER, "Junk Fabrication Patterns", 'w', 2, 1, 1, 1, 10, 3, 1, "Firearms", "Bench-built emergency firearm for hivers who have access to pipe, springs, and bad odds."));
         r.add(new CraftingRecipe("Street-Cut Pipe Shotgun", "Pipe shotgun", Faction.BANDIT, "Junk Fabrication Patterns", 'w', 3, 1, 1, 2, 12, 4, 1, "Firearms", "Ganger-pattern pipe shotgun assembled from tool scrap and pressure confidence."));
         r.add(new CraftingRecipe("Rite-Forged Emergency Cutter", "Emergency Cutter", Faction.MECHANICUS, "Scrap-Forging Doctrine", 'f', 2, 2, 1, 1, 12, 4, 1, "Mechanics", "Micro-forge salvage cutter that remains a tool until someone insists otherwise."));
