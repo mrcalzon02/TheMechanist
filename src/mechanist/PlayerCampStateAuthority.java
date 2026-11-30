@@ -33,7 +33,8 @@ final class PlayerCampStateAuthority {
                 objects = Persistence.decodeBaseObjects(camp.data);
                 owner(game).camps.put(entry.getKey(), new Camp(camp.data, objects));
             }
-            if (objects.stream().noneMatch(object -> object.assignedWorker != null && !object.assignedWorker.isBlank()
+            if (!Boolean.parseBoolean(camp.data.getProperty("base.pendingAnimalBirth"))
+                    && objects.stream().noneMatch(object -> object.assignedWorker != null && !object.assignedWorker.isBlank()
                     && (object.underConstruction || object.productionQueueRemaining > 0)
                     && !FactionPhysicalConstructionAuthority.isFactionManaged(object))) continue;
             World destination = campWorld(game.atlas, entry.getKey());
@@ -42,6 +43,7 @@ final class PlayerCampStateAuthority {
             game.playerX = game.playerY = -1;
             try {
                 completed += StaffedProductionBackgroundAuthority.tickLocal(game, elapsedTurns);
+                PlayerAnimalAuthority.tick(game);
                 for (RecruitWorker worker : game.factionRecruits) {
                     NpcEntity npc = PlayerConstructionCrewAuthority.actor(game, worker);
                     if (npc != null && npc.lastTickTurn != game.turn && PlayerConstructionCrewAuthority.hasDuty(game, npc)) {
@@ -100,6 +102,7 @@ final class PlayerCampStateAuthority {
     private static Camp capture(GamePanel game) {
         Properties data = new Properties();
         data.setProperty("base.claimed", Boolean.toString(game.baseClaimed));
+        data.setProperty("base.pendingAnimalBirth", Boolean.toString(PlayerAnimalAuthority.pending(game.world)));
         data.setProperty("base.room", Integer.toString(game.claimedRoomId));
         data.setProperty("base.x", Integer.toString(game.baseX));
         data.setProperty("base.y", Integer.toString(game.baseY));

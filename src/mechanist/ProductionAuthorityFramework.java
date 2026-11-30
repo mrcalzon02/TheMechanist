@@ -111,6 +111,11 @@ class BuildRecipe {
     static BuildRecipe workbench(){ return new BuildRecipe("Scrap Workbench", 'w', 2, 1, 1, 2, 2, 6, 34, false, Faction.NONE, null, "A crude bench for repairs, parts, and later EMM fabrication.").withQuality("Common").withComponents("Tool bundle",1,"Rivet set",1); }
     static BuildRecipe barricade(){ return new BuildRecipe("Barricade", 'd', 2, 0, 2, 1, 0, 5, 30, false, Faction.NONE, null, "A hard obstruction. Good cover, loud implication of valuables.").withQuality("Common").withComponents("Scrap plate",1,"Rivet set",1); }
     static BuildRecipe cot(){ return new BuildRecipe("Sleeping Cot", 'c', 1, 0, 0, 0, 0, 3, 20, false, Faction.NONE, null, "A miserable cot for survival-grade sleep.").withQuality("Common").withComponents("Reclaimed textile bundle",1); }
+    static BuildRecipe animalPen() {
+        return new BuildRecipe(PlayerAnimalAuthority.ENCLOSURE, 'A', 2, 0, 0, 0, 0, 6, 26, false,
+                Faction.NONE, null, "An enclosure for up to four pets or livestock, including expected offspring.")
+                .withComponents("Scrap plate", 1, "Rivet set", 1);
+    }
     static BuildRecipe water(){ return new BuildRecipe("Water Barrel", 'u', 1, 0, 0, 0, 0, 3, 22, false, Faction.NONE, null, "A sealed barrel for drinkable reserve.").withQuality("Common").withComponents("Sealing gasket set",1,"Pipe coupling set",1); }
     static BuildRecipe alarm(){ return new BuildRecipe("Alarm Trap", 'a', 2, 1, 2, 2, 1, 5, 36, false, Faction.NONE, null, "A crude alarm. It may warn you before it embarrasses you.").withQuality("Common").withComponents("Wire bundle",1,"Circuit wafer",1); }
     static BuildRecipe watchPost(){ return new BuildRecipe("Watch Post", 'p', 3, 1, 2, 2, 1, 6, 34, false, Faction.NONE, null, "A raised guard point that improves early warning and makes assigned security staff useful.").withQuality("Common").withComponents("Tool bundle",1,"Wire bundle",1); }
@@ -161,6 +166,7 @@ class BuildRecipe {
     static ArrayList<BuildRecipe> allBuildRecipes(){
         ArrayList<BuildRecipe> r = new ArrayList<>();
         r.add(storage()); r.add(workbench()); r.add(barricade()); r.add(cot()); r.add(water()); r.add(alarm()); r.add(watchPost()); r.add(guardBarracks()); r.add(reinforcedDoor());
+        r.add(animalPen());
         r.add(sandbagLine()); r.add(razorWireCoil()); r.add(reinforcedWallPanel()); r.add(securitySensorMast()); r.add(arbitesReinforcedDoor());
         r.add(roofPanel());
         r.add(glassRoofPanel());r.add(gratingRoofPanel());

@@ -338,7 +338,8 @@ final class AnimalAgricultureSupplyProvenanceAuthority {
     private static NpcEntity findAnimal(World world, Faction faction, String... kinds) {
         if (world == null) return null;
         for (NpcEntity npc : world.npcs) {
-            if (npc == null || npc.hp <= 0 || !npc.isAnimalActor() || !factionCompatible(faction, npc.faction)) continue;
+            if (npc == null || npc.hp <= 0 || !npc.isAnimalActor() || world.playerAnimals.containsKey(npc.id)
+                    || !factionCompatible(faction, npc.faction)) continue;
             for (String kind : kinds) if (kind.equals(npc.creatureKind)) return npc;
         }
         return null;

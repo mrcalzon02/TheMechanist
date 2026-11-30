@@ -397,6 +397,7 @@ class Persistence {
         put(p,"world.trapInteractionSummary",w.trapInteractionSummary);
         put(p,"world.lightNoiseSummary",w.lightNoiseSummary==null?"":w.lightNoiseSummary);
         ArrayList<String> npcs=new ArrayList<>(); for(NpcEntity n:w.npcs) npcs.add(n.saveLine()); put(p,"world.npcs",encList(npcs));
+        PlayerAnimalAuthority.write(w, p);
         ArrayList<String> repl=new ArrayList<>(); for(PersonnelReplacementRequest rr:w.replacementQueue) repl.add(rr.saveLine()); put(p,"world.personnelReplacements",encList(repl));
         ArrayList<String> popLedgers=new ArrayList<>(); for(RoomPopulationLedger pl:w.roomPopulationLedgers) popLedgers.add(pl.saveLine()); put(p,"world.populationLedgers",encList(popLedgers));
         ArrayList<String> crecheCohorts=new ArrayList<>(); for(CrecheCohortRecord cc:w.crecheCohorts) if(cc!=null) crecheCohorts.add(cc.saveLine()); put(p,"world.crecheCohorts",encList(crecheCohorts));
@@ -474,6 +475,7 @@ class Persistence {
         w.lightNoiseSummary = p.getProperty("world.lightNoiseSummary", w.lightNoiseSummary);
         w.hazardVisibilitySummary = p.getProperty("world.hazardVisibilitySummary", w.hazardVisibilitySummary);
         java.util.List<String> ns=decList(p.getProperty("world.npcs","")); if(p.containsKey("world.npcs")){ w.npcs.clear(); for(String s:ns){ try{ NpcEntity n=NpcEntity.parseLine(s, w); if(n!=null) w.npcs.add(n); }catch(Exception ignored){} } }
+        PlayerAnimalAuthority.read(w, p);
         java.util.List<String> repl=decList(p.getProperty("world.personnelReplacements","")); w.replacementQueue.clear(); for(String s:repl){ PersonnelReplacementRequest rr=PersonnelReplacementRequest.parse(s); if(rr!=null) w.replacementQueue.add(rr); }
         java.util.List<String> popLedgers=decList(p.getProperty("world.populationLedgers","")); w.roomPopulationLedgers.clear(); for(String s:popLedgers){ RoomPopulationLedger pl=RoomPopulationLedger.parse(s); if(pl!=null) w.roomPopulationLedgers.add(pl); } if(w.roomPopulationLedgers.isEmpty()) PersonnelPopulationApi.ensureLedgers(w, new Random(w.seed ^ 0x5070A11L));
         java.util.List<String> crecheCohorts=decList(p.getProperty("world.crecheCohorts","")); w.crecheCohorts.clear(); for(String s:crecheCohorts){ CrecheCohortRecord cc=CrecheCohortRecord.parse(s); if(cc!=null) w.crecheCohorts.add(cc); }

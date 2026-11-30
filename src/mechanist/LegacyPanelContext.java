@@ -3908,6 +3908,12 @@ class GamePanel extends LegacyPanelBridgeBase {
             NpcEntity handler = world == null || npc.companionOf == null || npc.companionOf.isBlank() ? null : world.npcById(npc.companionOf);
             lines.add(safeLabel(npc.state, "Unknown behavior") + " / " + (handler != null && handler.hp > 0 ? "Handler: " + handler.name : "No available personal handler"));
             if (!"wild-animal".equals(npc.creatureKind)) lines.add("Care: hunger " + npc.hunger + "/20, thirst " + npc.thirst + "/20, rest debt " + npc.sleepDebt + "/30.");
+            String custody = PlayerAnimalAuthority.status(this, npc);
+            if (!custody.isBlank()) lines.add(custody);
+            PlayerAnimalAuthority.Quote quote = PlayerAnimalAuthority.quote(this, npc);
+            if (quote != null) lines.add(quote.problem().isBlank()
+                    ? (quote.price() > 0 ? "Price " + quote.price() + " script. Your pen will house this animal." : "Adopt this stray into your pen.")
+                    : quote.problem());
             lines.add("Use the options below to handle animal-specific interaction instead of routing it through humanoid dialogue.");
         } else {
             lines.add("Conversation surface for " + safeLabel(npc.role, "local actor") + ".");
@@ -3939,6 +3945,14 @@ class GamePanel extends LegacyPanelBridgeBase {
                 addOverlayButton("Feed", actions.x + 12, by - 34, 96, 28, "Use carried animal feed or pet food.", () -> careForActiveAnimal(false));
                 addOverlayButton("Water", actions.x + 116, by - 34, 92, 28, "Give carried clean drinking water.", () -> careForActiveAnimal(true));
             }
+            PlayerAnimalAuthority.Quote quote = PlayerAnimalAuthority.quote(this, npc);
+            if (quote != null)
+                addOverlayButton(quote.action(), actions.x + 12, by - 68, 120, 28,
+                        quote.problem().isBlank() ? "Transfer this living animal to your Animal Pen." : quote.problem(),
+                        this::acquireActiveAnimal);
+            else if (world != null && world.playerAnimals.containsKey(npc.id))
+                addOverlayButton("Breed", actions.x + 12, by - 68, 120, 28,
+                        "Pair compatible adults in your pen. Carry animal feed and clean water.", this::breedActiveAnimal);
             addOverlayButton("Look", actions.x + 116, by, 72, 28, "Inspect this entity in look mode.", this::lookAtActiveInteractionTarget);
             addOverlayButton("Approach", actions.x + 196, by, 92, 28, "Plan movement to a reachable adjacent tile.", () -> approachActiveInteractionTarget(npc.x, npc.y, npc.name));
         } else {
@@ -4965,6 +4979,7 @@ class GamePanel extends LegacyPanelBridgeBase {
                     : (ItemQuality.namesMatch(item, "Animal feed sack") || (npc.isPetActor() && ItemQuality.namesMatch(item, "Pet care bundle")));
             if (!suitable) continue;
             inventory.remove(i);
+            rebuildItemContainersFromLegacyLists();
             if (waterCare) npc.thirst = Math.max(0, npc.thirst - 10);
             else npc.hunger = Math.max(0, npc.hunger - 10);
             logEvent("You give " + npc.name + (waterCare ? " clean water." : " animal feed."));
@@ -4972,6 +4987,20 @@ class GamePanel extends LegacyPanelBridgeBase {
             repaint(); return;
         }
         logEvent(waterCare ? "You need carried clean drinking water." : "You need carried animal feed or suitable pet supplies.");
+        repaint();
+    }
+
+    void acquireActiveAnimal() {
+        String block = PlayerAnimalAuthority.acquire(this, activeInteractionNpc);
+        if (block == null) advanceTurn("houses " + activeInteractionNpc.name + " in the Animal Pen.");
+        else logEvent(block);
+        repaint();
+    }
+
+    void breedActiveAnimal() {
+        String block = PlayerAnimalAuthority.breed(this, activeInteractionNpc);
+        if (block == null) advanceTurn("starts a breeding cycle in the Animal Pen.");
+        else logEvent(block);
         repaint();
     }
 
@@ -8008,6 +8037,7 @@ class GamePanel extends LegacyPanelBridgeBase {
             return;
         }
         FactionCrecheAuthority.tick(world, worldTurn);
+        PlayerAnimalAuthority.tick(this);
         FactionReinforcementAuthority.TickResult reinforcementTick = FactionReinforcementAuthority.tick(world, turn, rng);
         if (reinforcementTick.casualties() > 0 || reinforcementTick.expired() > 0) {
             logEvent(reinforcementTick.message());

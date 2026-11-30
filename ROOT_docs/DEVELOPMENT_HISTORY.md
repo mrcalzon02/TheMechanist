@@ -1,5 +1,12 @@
 # Development History
 
+### Gameplay audit: animal acquisition and breeding (2026-11-30)
+
+- Added a buildable Animal Pen with paid construction and four places for animals, including reserved births. A player can adopt an unowned feral dog or buy an actual pet or farm animal through a nearby authorized handler. Transfers check ownership, faction standing, physical reach, price and room before moving the existing animal into the enclosure.
+- Compatible adult animals of the same species need a free pen space, good care, carried feed and clean water. Breeding spends the supplies once and records a due turn. Offspring have their own actor IDs, parentage and maturation dates. Active and offsite camp turns can complete the birth, and save restoration preserves the original animals and pending or completed births. Public market estimates exclude privately owned animals.
+- The headless gameplay regression pays for and builds the pen, adopts the stray, refuses an unauthorized sale, buys two live farm animals, refuses breeding without supplies, resumes a pending birth offsite after restoring world state, then reloads the completed birth to check it cannot repeat. It runs in the Java 17 gate and Gate 3 suite alongside the existing animal care and agricultural provenance tests.
+- The preceding gameplay checkpoint passed all 255 Gate 3 cases locally. GitHub passed Java 17, milestone, multiplayer, runtime visual and governed inventory checks for `27b62c84`.
+
 ### Gameplay audit: local missions, finite loot and work away from camp (2026-11-30)
 
 - Representatives now issue playable recovery jobs and bounties in a reachable part of the loaded district. A recovery job places one sealed parcel and a bounty places an actual NPC whose defeat drops the identity chip. Market and production offers continue to use Take Work. The representative checks current-world presence and reach before accepting work or taking proof. A market delivery must return to its issuing district.

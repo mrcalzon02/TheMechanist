@@ -123,6 +123,10 @@ jobs:
             -Dmechanist.storage.root=ROOT_build/main-java17-gate/transaction-user \
             -cp ROOT_build/main-java17-gate/classes \
             mechanist.GameplayTransactionIntegrationSmoke
+          java -Djava.awt.headless=true \
+            -Dmechanist.storage.root=ROOT_build/main-java17-gate/animal-user \
+            -cp ROOT_build/main-java17-gate/classes \
+            mechanist.PlayerAnimalLifecycleSmoke
           mkdir -p ROOT_build/main-java17-gate/installed-cwd
           cd ROOT_build/main-java17-gate/installed-cwd
           java -Djava.awt.headless=true \
