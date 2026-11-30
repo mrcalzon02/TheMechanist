@@ -119,6 +119,10 @@ jobs:
           java -Djava.awt.headless=true \
             -cp ROOT_build/main-java17-gate/classes \
             mechanist.CampTravelIntegrationSmoke
+          java -Djava.awt.headless=true \
+            -Dmechanist.storage.root=ROOT_build/main-java17-gate/transaction-user \
+            -cp ROOT_build/main-java17-gate/classes \
+            mechanist.GameplayTransactionIntegrationSmoke
           mkdir -p ROOT_build/main-java17-gate/installed-cwd
           cd ROOT_build/main-java17-gate/installed-cwd
           java -Djava.awt.headless=true \

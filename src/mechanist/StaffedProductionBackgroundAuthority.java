@@ -9,6 +9,10 @@ final class StaffedProductionBackgroundAuthority {
     static int tick(GamePanel game, int elapsedTurns) {
         if (game == null || elapsedTurns <= 0) return 0;
         FactionStrategicAssetTickAuthority.tick(game);
+        return tickLocal(game, elapsedTurns) + PlayerCampStateAuthority.tickOffsiteWork(game, elapsedTurns);
+    }
+
+    static int tickLocal(GamePanel game, int elapsedTurns) {
         int completions = 0;
         for (int step = 0; step < elapsedTurns; step++) {
             for (BaseObject machine : new ArrayList<>(game.baseObjects)) {
@@ -19,7 +23,8 @@ final class StaffedProductionBackgroundAuthority {
     }
 
     private static int tickMachine(GamePanel game, BaseObject machine) {
-        if (FactionPhysicalConstructionAuthority.isFactionManaged(machine)) return 0;
+        if (FactionPhysicalConstructionAuthority.isFactionManaged(machine)
+                || (machine != null && machine.underConstruction)) return 0;
         if (machine == null || machine.productionQueueRemaining <= 0) {
             if (machine != null) machine.productionProgressTurns = 0;
             return 0;

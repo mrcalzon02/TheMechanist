@@ -31,7 +31,8 @@ class LegacyPanelBridgeBase extends JPanel {
     private int legacyCount(String item) {
         if (!(this instanceof GamePanel g) || item == null) return 0;
         int n = 0;
-        for (String s : g.inventory) if (ItemQuality.namesMatch(s, item)) n++;
+        if (!g.processingOffsiteCamp)
+            for (String s : g.inventory) if (ItemQuality.namesMatch(s, item)) n++;
         for (String s : g.baseStorage) if (ItemQuality.namesMatch(s, item)) n++;
         return n;
     }

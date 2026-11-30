@@ -2,7 +2,7 @@
 
 Status: active master code-position map.
 
-Generated/evaluated: `2026-11-24 18:40:44`
+Generated/evaluated: `2026-11-30 01:54:17`
 
 ## Top-Line Rule
 
@@ -10,7 +10,7 @@ Every code module, generated code error, compile error cluster, or subsystem rem
 
 ## Counts
 
-- Java modules mapped: `1011`
+- Java modules mapped: `1013`
 - Unpositioned modules: `0`
 - Oversized mapped modules: `24`
 
@@ -18,19 +18,19 @@ Every code module, generated code error, compile error cluster, or subsystem rem
 
 - `ASSET_REGISTRY`: `53` modules
 - `COMBAT_SIM`: `73` modules
-- `DIAGNOSTIC_DOC`: `259` modules
+- `DIAGNOSTIC_DOC`: `260` modules
 - `FIXTURE_MACHINE`: `32` modules
 - `INVENTORY_PERSIST`: `35` modules
 - `LOCALIZATION_TEXT`: `129` modules
 - `RUNTIME_OPTIONS`: `37` modules
 - `SERVER_AUTH`: `58` modules
 - `UI_INPUT`: `68` modules
-- `UI_RENDER`: `163` modules
+- `UI_RENDER`: `164` modules
 - `WORLD_GEN`: `104` modules
 
 ## Status Counts
 
-- `positioned`: `1011` modules
+- `positioned`: `1013` modules
 
 ## Explicit Override Rule
 
@@ -48,17 +48,17 @@ flowchart TD
     Z_LOCALIZATION_TEXT --> M_src_mechanist_PersistenceFramework_java["src/mechanist/PersistenceFramework.java<br/>24 funcs / 601 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_ModDeploymentManager_java["src/mechanist/ModDeploymentManager.java<br/>42 funcs / 551 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_FactionReinforcementAuthority_java["src/mechanist/FactionReinforcementAuthority.java<br/>30 funcs / 499 lines"]
+    Z_LOCALIZATION_TEXT --> M_src_mechanist_AnimalAgricultureSupplyProvenanceAuthority_java["src/mechanist/AnimalAgricultureSupplyProvenanceAuthority.java<br/>35 funcs / 494 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_SaveEfficiencyAuthority_java["src/mechanist/SaveEfficiencyAuthority.java<br/>38 funcs / 486 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_FactionCriticalVendorPlacementAuthority_java["src/mechanist/FactionCriticalVendorPlacementAuthority.java<br/>32 funcs / 480 lines"]
-    Z_LOCALIZATION_TEXT --> M_src_mechanist_FactionMarketContractAuthority_java["src/mechanist/FactionMarketContractAuthority.java<br/>26 funcs / 478 lines"]
-    Z_LOCALIZATION_TEXT --> M_src_mechanist_AnimalAgricultureSupplyProvenanceAuthority_java["src/mechanist/AnimalAgricultureSupplyProvenanceAuthority.java<br/>34 funcs / 462 lines"]
+    Z_LOCALIZATION_TEXT --> M_src_mechanist_FactionMarketContractAuthority_java["src/mechanist/FactionMarketContractAuthority.java<br/>26 funcs / 475 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_DeveloperFacilityAuthority_java["src/mechanist/DeveloperFacilityAuthority.java<br/>30 funcs / 460 lines"]
     Z_LOCALIZATION_TEXT --> M_PACKAGE_launcher_java_src_main_java_mechanist_launcher_PackageInstallService_java["PACKAGE_launcher/java/src/main/java/mechanist/launcher/PackageInstallService.java<br/>37 funcs / 456 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_HousingVariantRules_java["src/mechanist/HousingVariantRules.java<br/>21 funcs / 448 lines"]
     Z_LOCALIZATION_TEXT --> M_src_mechanist_SecuritySupplyProvenanceAuthority_java["src/mechanist/SecuritySupplyProvenanceAuthority.java<br/>32 funcs / 436 lines"]
     Z_LOCALIZATION_TEXT --> Z_LOCALIZATION_TEXT_OTHER["+ 117 smaller modules"]
-    ROOT --> Z_UI_RENDER["UI Render Surfaces<br/>163 modules"]
-    Z_UI_RENDER --> M_src_mechanist_LegacyPanelContext_java["src/mechanist/LegacyPanelContext.java<br/>618 funcs / 8411 lines"]
+    ROOT --> Z_UI_RENDER["UI Render Surfaces<br/>164 modules"]
+    Z_UI_RENDER --> M_src_mechanist_LegacyPanelContext_java["src/mechanist/LegacyPanelContext.java<br/>622 funcs / 8494 lines"]
     Z_UI_RENDER --> M_src_mechanist_SimulationEditorSuite_java["src/mechanist/SimulationEditorSuite.java<br/>117 funcs / 1699 lines"]
     Z_UI_RENDER --> M_src_mechanist_FirstPerson3DFramework_java["src/mechanist/FirstPerson3DFramework.java<br/>114 funcs / 1359 lines"]
     Z_UI_RENDER --> M_src_mechanist_WorldStartFlowAuthority_java["src/mechanist/WorldStartFlowAuthority.java<br/>114 funcs / 1289 lines"]
@@ -70,7 +70,7 @@ flowchart TD
     Z_UI_RENDER --> M_src_mechanist_SkillTreeProgressionAuthority_java["src/mechanist/SkillTreeProgressionAuthority.java<br/>42 funcs / 573 lines"]
     Z_UI_RENDER --> M_src_mechanist_VehicleOperationFeedbackAuthority_java["src/mechanist/VehicleOperationFeedbackAuthority.java<br/>19 funcs / 552 lines"]
     Z_UI_RENDER --> M_src_mechanist_FactionPhysicalConstructionAuthority_java["src/mechanist/FactionPhysicalConstructionAuthority.java<br/>30 funcs / 513 lines"]
-    Z_UI_RENDER --> Z_UI_RENDER_OTHER["+ 151 smaller modules"]
+    Z_UI_RENDER --> Z_UI_RENDER_OTHER["+ 152 smaller modules"]
     ROOT --> Z_UI_INPUT["UI Input Navigation<br/>68 modules"]
     Z_UI_INPUT --> M_src_mechanist_SectorManager_java["src/mechanist/SectorManager.java<br/>60 funcs / 615 lines"]
     Z_UI_INPUT --> M_src_mechanist_input_KeyBindingManager_java["src/mechanist/input/KeyBindingManager.java<br/>46 funcs / 518 lines"]
@@ -128,7 +128,7 @@ flowchart TD
     Z_INVENTORY_PERSIST --> M_src_mechanist_VerticalFloorTradeAuthority_java["src/mechanist/VerticalFloorTradeAuthority.java<br/>25 funcs / 246 lines"]
     Z_INVENTORY_PERSIST --> Z_INVENTORY_PERSIST_OTHER["+ 23 smaller modules"]
     ROOT --> Z_FIXTURE_MACHINE["Fixtures Machines<br/>32 modules"]
-    Z_FIXTURE_MACHINE --> M_src_mechanist_ProductionAuthorityFramework_java["src/mechanist/ProductionAuthorityFramework.java<br/>322 funcs / 3159 lines"]
+    Z_FIXTURE_MACHINE --> M_src_mechanist_ProductionAuthorityFramework_java["src/mechanist/ProductionAuthorityFramework.java<br/>322 funcs / 3165 lines"]
     Z_FIXTURE_MACHINE --> M_src_mechanist_MachineRepairAuthority_java["src/mechanist/MachineRepairAuthority.java<br/>20 funcs / 357 lines"]
     Z_FIXTURE_MACHINE --> M_src_mechanist_MachineOperationQueue_java["src/mechanist/MachineOperationQueue.java<br/>34 funcs / 347 lines"]
     Z_FIXTURE_MACHINE --> M_src_mechanist_SecureHandshakeStateMachine_java["src/mechanist/SecureHandshakeStateMachine.java<br/>62 funcs / 292 lines"]
@@ -143,7 +143,7 @@ flowchart TD
     Z_FIXTURE_MACHINE --> Z_FIXTURE_MACHINE_OTHER["+ 20 smaller modules"]
     ROOT --> Z_COMBAT_SIM["Combat Entity Simulation<br/>73 modules"]
     Z_COMBAT_SIM --> M_src_mechanist_WorldSimulationFramework_java["src/mechanist/WorldSimulationFramework.java<br/>207 funcs / 1815 lines"]
-    Z_COMBAT_SIM --> M_src_mechanist_PopulationPersonnelFramework_java["src/mechanist/PopulationPersonnelFramework.java<br/>126 funcs / 1433 lines"]
+    Z_COMBAT_SIM --> M_src_mechanist_PopulationPersonnelFramework_java["src/mechanist/PopulationPersonnelFramework.java<br/>126 funcs / 1465 lines"]
     Z_COMBAT_SIM --> M_src_mechanist_IndependentHostTurnAuthority_java["src/mechanist/IndependentHostTurnAuthority.java<br/>49 funcs / 1142 lines"]
     Z_COMBAT_SIM --> M_src_mechanist_FactionServicesFramework_java["src/mechanist/FactionServicesFramework.java<br/>124 funcs / 1108 lines"]
     Z_COMBAT_SIM --> M_src_mechanist_VehicleRuntimeAuthority_java["src/mechanist/VehicleRuntimeAuthority.java<br/>46 funcs / 915 lines"]
@@ -153,7 +153,7 @@ flowchart TD
     Z_COMBAT_SIM --> M_src_mechanist_VehicleTransitAuthority_java["src/mechanist/VehicleTransitAuthority.java<br/>22 funcs / 628 lines"]
     Z_COMBAT_SIM --> M_src_mechanist_FactionVehicleDoctrineAuthority_java["src/mechanist/FactionVehicleDoctrineAuthority.java<br/>10 funcs / 596 lines"]
     Z_COMBAT_SIM --> M_src_mechanist_VehicleLossAuthority_java["src/mechanist/VehicleLossAuthority.java<br/>16 funcs / 537 lines"]
-    Z_COMBAT_SIM --> M_src_mechanist_MovementPlanningAuthority_java["src/mechanist/MovementPlanningAuthority.java<br/>30 funcs / 425 lines"]
+    Z_COMBAT_SIM --> M_src_mechanist_ContractTurnInAuthority_java["src/mechanist/ContractTurnInAuthority.java<br/>24 funcs / 453 lines"]
     Z_COMBAT_SIM --> Z_COMBAT_SIM_OTHER["+ 61 smaller modules"]
     ROOT --> Z_ASSET_REGISTRY["Asset Registry Art<br/>53 modules"]
     Z_ASSET_REGISTRY --> M_src_mechanist_InfrastructurePromotionRegistry_java["src/mechanist/InfrastructurePromotionRegistry.java<br/>11 funcs / 1001 lines"]
@@ -183,7 +183,7 @@ flowchart TD
     Z_SERVER_AUTH --> M_src_mechanist_launcher_LauncherFallbackProfileAuthority_java["src/mechanist/launcher/LauncherFallbackProfileAuthority.java<br/>10 funcs / 212 lines"]
     Z_SERVER_AUTH --> M_src_mechanist_ClientLauncherContext_java["src/mechanist/ClientLauncherContext.java<br/>17 funcs / 203 lines"]
     Z_SERVER_AUTH --> Z_SERVER_AUTH_OTHER["+ 46 smaller modules"]
-    ROOT --> Z_DIAGNOSTIC_DOC["Diagnostics Smoke Audit<br/>259 modules"]
+    ROOT --> Z_DIAGNOSTIC_DOC["Diagnostics Smoke Audit<br/>260 modules"]
     Z_DIAGNOSTIC_DOC --> M_src_mechanist_Milestone06FactionVehicleBalanceSmoke_java["src/mechanist/Milestone06FactionVehicleBalanceSmoke.java<br/>8 funcs / 868 lines"]
     Z_DIAGNOSTIC_DOC --> M_ROOT_tools_verification_RuntimeVisualVerification_java["ROOT_tools/verification/RuntimeVisualVerification.java<br/>19 funcs / 781 lines"]
     Z_DIAGNOSTIC_DOC --> M_src_mechanist_IndependentHostTransportSessionSmoke_java["src/mechanist/IndependentHostTransportSessionSmoke.java<br/>19 funcs / 769 lines"]
@@ -196,7 +196,7 @@ flowchart TD
     Z_DIAGNOSTIC_DOC --> M_src_mechanist_AuthoritativeWorldRuntimeOverflowSmoke_java["src/mechanist/AuthoritativeWorldRuntimeOverflowSmoke.java<br/>10 funcs / 547 lines"]
     Z_DIAGNOSTIC_DOC --> M_src_mechanist_Milestone09ExplicitRoomPurposeBarracksSmoke_java["src/mechanist/Milestone09ExplicitRoomPurposeBarracksSmoke.java<br/>23 funcs / 538 lines"]
     Z_DIAGNOSTIC_DOC --> M_src_mechanist_Milestone06VehicleMaintenanceSmoke_java["src/mechanist/Milestone06VehicleMaintenanceSmoke.java<br/>7 funcs / 529 lines"]
-    Z_DIAGNOSTIC_DOC --> Z_DIAGNOSTIC_DOC_OTHER["+ 247 smaller modules"]
+    Z_DIAGNOSTIC_DOC --> Z_DIAGNOSTIC_DOC_OTHER["+ 248 smaller modules"]
 ```
 
 ## Generated Ledgers

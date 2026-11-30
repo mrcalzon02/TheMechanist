@@ -61,8 +61,21 @@ final class ContractTurnInAuthority {
         int itemIndex = matchingItemIndex(game, contract);
         if (itemIndex < 0) return new TurnInResult(false,
                 "Contract turn-in blocked: required proof is not carried.", contract);
-        String deliveredItem = game.inventory.remove(itemIndex);
-        game.takeProvenanceForItem(deliveredItem);
+        String deliveredItem = game.inventory.get(itemIndex);
+        ItemInstance deliveredUnit = carriedUnitAt(game, itemIndex, deliveredItem);
+        game.inventory.remove(itemIndex);
+        if (deliveredUnit != null) {
+            game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY).itemInstanceIds.remove(itemIndex);
+            game.itemInstances.remove(deliveredUnit.id);
+            var legacyProvenance = game.itemProvenance.get(deliveredItem);
+            if (legacyProvenance != null && deliveredUnit.provenance != null)
+                legacyProvenance.removeIf(record -> record == deliveredUnit.provenance
+                        || (deliveredUnit.provenance.unitId != null
+                        && !"untracked-unit".equals(deliveredUnit.provenance.unitId)
+                        && deliveredUnit.provenance.unitId.equals(record.unitId)));
+        } else {
+            game.takeProvenanceForItem(deliveredItem);
+        }
         game.rebuildItemContainersFromLegacyLists();
         FactionMarketContractAuthority.CompletionResult marketResult =
                 FactionMarketContractAuthority.complete(game, contract, deliveredItem);
@@ -97,6 +110,9 @@ final class ContractTurnInAuthority {
         if (!sameContractFaction(game, representativeFaction, contractFaction)) {
             return "this representative serves another faction";
         }
+        if ("MARKET".equals(contract.type) && contract.targetZoneKey != null && !contract.targetZoneKey.isBlank()
+                && (game.world == null || !contract.targetZoneKey.equals(PlayerCampStateAuthority.key(game.world))))
+            return "return to the issuing market in " + contract.displayLocation();
         String deliveryProblem = deliveryProblem(game, contract);
         if (deliveryProblem != null) return deliveryProblem;
         String vehicleProblem = vehicleContractProblem(game, contract);
@@ -130,7 +146,10 @@ final class ContractTurnInAuthority {
         for (int i = 0; i < game.inventory.size(); i++) {
             String item = game.inventory.get(i);
             if (!ItemQuality.namesMatch(item, contract.requiredTurnInItem)) continue;
-            if (!contract.requiresProductionProof() || qualifiesProductionItem(game, contract, item)) return i;
+            if (!contract.requiresProductionProof()) return i;
+            if (ItemQuality.tierIndex(item) < contract.minimumQualityTier) continue;
+            ItemProvenanceRecord proof = proofAt(game, i, item);
+            if (hasProductionRecord(proof, contract.minimumQualityTier) && passedInspection(proof)) return i;
         }
         return -1;
     }
@@ -143,11 +162,12 @@ final class ContractTurnInAuthority {
 
         boolean qualityReady = false;
         boolean productionReady = false;
-        for (String item : game.inventory) {
+        for (int i = 0; i < game.inventory.size(); i++) {
+            String item = game.inventory.get(i);
             if (!ItemQuality.namesMatch(item, contract.requiredTurnInItem)) continue;
             if (ItemQuality.tierIndex(item) < contract.minimumQualityTier) continue;
             qualityReady = true;
-            ItemProvenanceRecord provenance = game.peekProvenanceForItem(item);
+            ItemProvenanceRecord provenance = proofAt(game, i, item);
             if (!hasProductionRecord(provenance, contract.minimumQualityTier)) continue;
             productionReady = true;
             if (passedInspection(provenance)) return null;
@@ -157,10 +177,23 @@ final class ContractTurnInAuthority {
         return "delivery requires a batch that passed inspection";
     }
 
-    private static boolean qualifiesProductionItem(GamePanel game, FactionContract contract, String item) {
-        if (ItemQuality.tierIndex(item) < contract.minimumQualityTier) return false;
-        ItemProvenanceRecord provenance = game.peekProvenanceForItem(item);
-        return hasProductionRecord(provenance, contract.minimumQualityTier) && passedInspection(provenance);
+    private static ItemProvenanceRecord proofAt(GamePanel game, int index, String item) {
+        ItemInstance unit = carriedUnitAt(game, index, item);
+        if (unit != null) return unit.provenance;
+        // Truly legacy lists may lack a typed unit. A shared record is
+        // ambiguous when more than one carried unit has this exact name.
+        if (java.util.Collections.frequency(game.inventory, item) != 1) return null;
+        ContainerRecord container = game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY);
+        if (container != null && container.itemInstanceIds.stream().map(game.itemInstances::get)
+                .anyMatch(candidate -> candidate != null && item.equals(candidate.displayName))) return null;
+        return game.peekProvenanceForItem(item);
+    }
+
+    private static ItemInstance carriedUnitAt(GamePanel game, int index, String item) {
+        ContainerRecord container = game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY);
+        if (container == null || index >= container.itemInstanceIds.size()) return null;
+        ItemInstance unit = game.itemInstances.get(container.itemInstanceIds.get(index));
+        return unit != null && container.id.equals(unit.containerId) && item.equals(unit.displayName) ? unit : null;
     }
 
     private static boolean hasProductionRecord(ItemProvenanceRecord provenance, int minimumQualityTier) {

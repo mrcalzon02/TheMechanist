@@ -195,7 +195,11 @@ final class ActorCombatAuthority {
         CyberneticLimbAuthority.damage(game,target,region,amount);
         int applied=Math.min(target.hp,amount);target.hp=Math.max(0,target.hp-amount);
         target.combatSupport.pain+=applied;
-        if(target.hp==0) {target.state="Dead";target.activeMotionStateIndex=GamePanel.MOTION_STATIONARY;if("PLAYER".equals(attacker)) game.runKills++;}
+        if(target.hp==0) {
+            target.state="Dead";target.activeMotionStateIndex=GamePanel.MOTION_STATIONARY;
+            if("PLAYER".equals(attacker)) game.runKills++;
+            LocalMissionAuthority.dropBountyProof(game, target);
+        }
         else target.combatTargetId=attacker;
         game.world.dirtyVisionRevision++;
         return event(game,attacker,target.id,weapon,target.hp==0?Outcome.KILL:Outcome.HIT,chance,roll,applied,ammo,region,armor);

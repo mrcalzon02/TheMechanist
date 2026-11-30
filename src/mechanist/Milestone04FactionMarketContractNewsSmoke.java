@@ -45,6 +45,12 @@ final class Milestone04FactionMarketContractNewsSmoke {
 
             game.inventory.add("Emergency rations");
             int scriptBefore = game.carriedScript;
+            game.world.floor++;
+            require(!ContractTurnInAuthority.turnInFirst(game, representative).success()
+                            && game.inventory.contains("Emergency rations") && game.carriedScript == scriptBefore
+                            && food.remaining == 0 && !accepted.contract().completed,
+                    "a matching representative on another floor cannot consume and pay for this market's delivery");
+            game.world.floor--;
             ContractTurnInAuthority.TurnInResult turnIn = ContractTurnInAuthority.turnInFirst(game, representative);
             require(turnIn.success() && food.remaining == 1, "turn-in should restore one exact reserve unit");
             require(game.factionMarketPressure.getOrDefault(Faction.HIVER, 0) == 7,

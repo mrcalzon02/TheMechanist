@@ -393,7 +393,7 @@ final class FactionMarketContractAuthority {
         return contract;
     }
 
-    private static FactionContract activeForRepresentative(GamePanel game, NpcEntity representative) {
+    static FactionContract activeForRepresentative(GamePanel game, NpcEntity representative) {
         if (game == null || representative == null) return null;
         Faction faction = representative.faction == null ? Faction.NONE : representative.faction;
         for (FactionContract contract : game.factionContracts) if (contract != null && !contract.completed
@@ -463,10 +463,7 @@ final class FactionMarketContractAuthority {
     }
 
     private static String currentZoneKey(GamePanel game) {
-        if (game == null || game.atlas == null) return "";
-        WorldAtlas atlas = game.atlas;
-        return atlas.sectorX + "," + atlas.sectorY + "," + atlas.zoneX + "," + atlas.zoneY + ","
-                + atlas.floor + "," + atlas.sewer;
+        return game == null || game.world == null ? "" : PlayerCampStateAuthority.key(game.world);
     }
 
     private static String append(String existing, String addition) {

@@ -1590,6 +1590,10 @@ class ProductionContainerAuthority {
 
     static ArrayList<String> inputContainerOrder(GamePanel g) {
         ArrayList<String> ids = new ArrayList<>();
+        if (g != null && g.processingOffsiteCamp) {
+            ids.add(GamePanel.CONTAINER_BASE_STORAGE);
+            return ids;
+        }
         if (g != null) {
             for (String cid : g.itemContainers.keySet()) if (cid != null && cid.startsWith(GamePanel.CONTAINER_MACHINE_INPUT_PREFIX)) ids.add(cid);
         }
@@ -1612,7 +1616,8 @@ class ProductionContainerAuthority {
             }
         }
         if (sawRegistry) return registryCount;
-        return countLegacy(g.baseStorage, g, item) + countLegacy(g.inventory, g, item);
+        return countLegacy(g.baseStorage, g, item)
+                + (g.processingOffsiteCamp ? 0 : countLegacy(g.inventory, g, item));
     }
 
     static ProductionInputConsumptionRecord consumeOne(GamePanel g, String item, String route) {
@@ -1638,6 +1643,7 @@ class ProductionContainerAuthority {
         }
         // Legacy fallback for old saves with list entries but no item registry parity.
         for (String cid : INPUT_CONTAINER_ORDER) {
+            if (g.processingOffsiteCamp && GamePanel.CONTAINER_PLAYER_INVENTORY.equals(cid)) continue;
             ArrayList<String> legacy = legacyListFor(g, cid);
             if (legacy == null) continue;
             for (int i=legacy.size()-1; i>=0; i--) {

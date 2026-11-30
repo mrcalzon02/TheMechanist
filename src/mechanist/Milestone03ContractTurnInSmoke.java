@@ -39,12 +39,16 @@ final class Milestone03ContractTurnInSmoke {
             game.factionContracts.add(contract);
             game.inventory.add(contract.requiredTurnInItem);
 
-            NpcEntity representative = new NpcEntity();
+            NpcEntity representative = NpcEntity.create(Faction.CIVIC_WARDENS, game.world.zoneType,
+                    5, 5, new java.util.Random(73117));
             representative.name = "Warden Contract Clerk";
             representative.role = "Faction Representative";
             representative.faction = Faction.CIVIC_WARDENS;
             representative.x = 5;
             representative.y = 5;
+            game.world.npcs.add(representative);
+            game.playerX = 4;
+            game.playerY = 5;
 
             System.out.println("[TURNIN_PROBE] before proof-block checks");
             System.out.flush();

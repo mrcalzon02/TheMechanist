@@ -16,6 +16,64 @@ final class PlayerCampStateAuthority {
                 + "," + world.floor + "," + world.sewerLayer;
     }
     static String storage(String key) { return GamePanel.CONTAINER_BASE_STORAGE + "@" + key; }
+
+    static int tickOffsiteWork(GamePanel game, int elapsedTurns) {
+        if (game.atlas == null || game.world == null || game.processingOffsiteCamp) return 0;
+        World playerWorld = game.world;
+        int x = game.playerX, y = game.playerY, lastStaffedTick = game.lastStaffedProductionBackgroundTurn;
+        BaseObject selected = game.activeInteractionBaseObject;
+        String confirmation = game.pendingUnavailableWorkerKey;
+        int confirmationTurn = game.pendingUnavailableWorkerTurn;
+        int completed = 0;
+        for (var entry : new TreeMap<>(owner(game).camps).entrySet()) {
+            Camp camp = entry.getValue();
+            if (!Boolean.parseBoolean(camp.data.getProperty("base.claimed"))) continue;
+            List<BaseObject> objects = camp.liveObjects;
+            if (objects == null) {
+                objects = Persistence.decodeBaseObjects(camp.data);
+                owner(game).camps.put(entry.getKey(), new Camp(camp.data, objects));
+            }
+            if (objects.stream().noneMatch(object -> object.assignedWorker != null && !object.assignedWorker.isBlank()
+                    && (object.underConstruction || object.productionQueueRemaining > 0)
+                    && !FactionPhysicalConstructionAuthority.isFactionManaged(object))) continue;
+            World destination = campWorld(game.atlas, entry.getKey());
+            enter(game, destination);
+            game.processingOffsiteCamp = true;
+            game.playerX = game.playerY = -1;
+            try {
+                completed += StaffedProductionBackgroundAuthority.tickLocal(game, elapsedTurns);
+                for (RecruitWorker worker : game.factionRecruits) {
+                    NpcEntity npc = PlayerConstructionCrewAuthority.actor(game, worker);
+                    if (npc != null && npc.lastTickTurn != game.turn && PlayerConstructionCrewAuthority.hasDuty(game, npc)) {
+                        npc.lastTickTurn = game.turn;
+                        PlayerConstructionCrewAuthority.takeNpcTurn(game, npc);
+                    }
+                }
+            } finally {
+                game.playerX = x; game.playerY = y;
+                game.processingOffsiteCamp = false;
+                enter(game, playerWorld);
+                game.activeInteractionBaseObject = selected;
+                game.pendingUnavailableWorkerKey = confirmation;
+                game.pendingUnavailableWorkerTurn = confirmationTurn;
+                game.lastStaffedProductionBackgroundTurn = lastStaffedTick;
+            }
+        }
+        return completed;
+    }
+
+    private static World campWorld(WorldAtlas atlas, String key) {
+        String[] parts = key.split(",");
+        int sx = Integer.parseInt(parts[0]), sy = Integer.parseInt(parts[1]);
+        int zx = Integer.parseInt(parts[2]), zy = Integer.parseInt(parts[3]);
+        int floor = Integer.parseInt(parts[4]);
+        boolean sewer = Boolean.parseBoolean(parts[5]);
+        int layer = (floor - 1) * 2 + (sewer ? 1 : 0);
+        World world = atlas.slices[sx - 1][sy - 1][zx - 1][zy - 1][layer];
+        if (world != null) return world;
+        atlas.createSlice(sx, sy, zx, zy, floor, sewer);
+        return atlas.slices[sx - 1][sy - 1][zx - 1][zy - 1][layer];
+    }
     private static Owner owner(GamePanel game) {
         Owner owner = OWNERS.get(game);
         if (owner == null || owner.atlas != game.atlas) {
@@ -76,7 +134,6 @@ final class PlayerCampStateAuthority {
             String[] pair = line.split(":",2);
             cooldowns.put(Integer.parseInt(pair[0]), Integer.parseInt(pair[1]));
         }
-        for (BaseObject object : objects) if (!object.underConstruction) game.configureBaseObject(object);
         game.rebuildItemContainersFromLegacyLists();
         SaveEfficiencyAuthority.playerFactionIdFor(game, SaveEfficiencyAuthority.playerIdFor(game));
         owner.camps.put(from, capture(game));

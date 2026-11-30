@@ -11,12 +11,16 @@ final class Milestone03ProductionContractWorkflowSmoke {
         if (game.timer != null) game.timer.stop();
         try {
             if (game.world == null) game.world = new World(73119L, 600, 600);
-            NpcEntity representative = new NpcEntity();
+            NpcEntity representative = NpcEntity.create(Faction.CIVIC_WARDENS, game.world.zoneType,
+                    5, 5, new java.util.Random(73117));
             representative.name = "Civic Works Clerk";
             representative.role = "Faction Representative";
             representative.faction = Faction.CIVIC_WARDENS;
             representative.x = 5;
             representative.y = 5;
+            game.world.npcs.add(representative);
+            game.playerX = 4;
+            game.playerY = 5;
             game.activeInteractionNpc = representative;
             game.panelMode = GamePanel.PanelMode.DIALOGUE;
             game.screen = GamePanel.Screen.PANEL;
@@ -75,7 +79,7 @@ final class Milestone03ProductionContractWorkflowSmoke {
                     "low-quality rejection must preserve the item and order");
 
             String untraced = "Serviceable Improvised Machine part";
-            game.inventory.add(untraced);
+            game.addInventoryItem(untraced, null);
             ContractTurnInAuthority.TurnInResult untracedResult =
                     ContractTurnInAuthority.turnInFirst(game, representative);
             require(!untracedResult.success(), "untraced item should not satisfy a production order");
@@ -89,15 +93,18 @@ final class Milestone03ProductionContractWorkflowSmoke {
             requireContains(defectiveResult.message(), "passed inspection", "inspection blocker");
             require(game.inventory.contains(defective), "inspection rejection must preserve the item");
 
-            String valid = addProduced(game, "Masterwork", "passed inspection");
+            String defectId = game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY).itemInstanceIds.get(game.inventory.indexOf(defective));
+            String valid = addProduced(game, "Fine", "passed inspection");
+            String validId = game.itemContainers.get(GamePanel.CONTAINER_PLAYER_INVENTORY).itemInstanceIds.get(game.inventory.lastIndexOf(valid));
             int scriptBefore = game.carriedScript;
             int standingBefore = game.factionStanding.getOrDefault(Faction.CIVIC_WARDENS, 0);
             int xpBefore = game.xp;
             int turnBeforeCompletion = game.turn;
             game.turnInContractWithActiveNpc();
             require(contract.completed, "valid production proof should complete the order");
-            require(!game.inventory.contains(valid) && game.peekProvenanceForItem(valid) == null,
-                    "turn-in should consume the qualifying unit and its provenance record");
+            require(!game.itemInstances.containsKey(validId) && game.itemInstances.containsKey(defectId)
+                            && "defect flagged".equalsIgnoreCase(game.peekProvenanceForItem(valid).defectState),
+                    "turn-in should consume only the qualifying unit among identical display names");
             require(game.inventory.contains(common) && game.inventory.contains(untraced) && game.inventory.contains(defective),
                     "turn-in should leave rejected alternatives untouched");
             require(game.carriedScript == scriptBefore + contract.payout,
@@ -156,8 +163,7 @@ final class Milestone03ProductionContractWorkflowSmoke {
         ItemProvenanceRecord provenance = ItemProvenanceRecord.produced(recipe, machine, game.world, game.turn,
                 "Test Operator", null, null, null, batch);
         String item = recipe.outputItemName();
-        game.inventory.add(item);
-        game.rememberItemProvenance(item, provenance);
+        game.addInventoryItem(item, provenance);
         return item;
     }
 

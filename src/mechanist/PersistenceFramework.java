@@ -543,7 +543,7 @@ class Persistence {
         g.baseObjects.clear();
         g.baseObjects.addAll(decodeBaseObjects(p));
         for (BaseObject b : g.baseObjects) {
-            if (!b.underConstruction) g.configureBaseObject(b);
+            if (b.description == null || b.description.isBlank()) b.description = "Built base object.";
             if (g.world.inBounds(b.x,b.y)) g.world.tiles[b.x][b.y]=b.symbol;
         }
     }

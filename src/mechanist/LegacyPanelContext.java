@@ -310,6 +310,7 @@ class GamePanel extends LegacyPanelBridgeBase {
     int mouseX = -1;
     int mouseY = -1;
     boolean baseClaimed;
+    boolean processingOffsiteCamp;
     String playerFactionIdentity = "";
     boolean characterNameEditActive;
     boolean manualMovementPlanActive;
@@ -3971,20 +3972,25 @@ class GamePanel extends LegacyPanelBridgeBase {
                             reinforcementWidth, 28,
                             "Cycle the open manifest among available train, barracks, and paid local recruitment sources.",
                             this::cycleReinforcementSourceWithActiveNpc);
-                    addOverlayButton("Muster Cohort", actions.x + 12, by - 102,
+                    addOverlayButton("Muster Cohort", actions.x + 12, by - 136,
                             Math.max(120, actions.width - 24), 28,
                             "Recruit a bounded group only from crèche cohorts that have reached young adulthood in world time.",
                             this::musterCrecheCohortWithActiveNpc);
+                    addOverlayButton("Recovery Job", actions.x + 12, by - 102, contractWidth, 28,
+                            "Accept a local job to retrieve a sealed parcel.", () -> acceptLocalMission("FETCH"));
+                    addOverlayButton("Bounty", serviceX, by - 102, contractWidth, 28,
+                            "Accept a local bounty and recover the fugitive's identity chip.", () -> acceptLocalMission("BOUNTY"));
                 }
                 if (trainerService) {
-                    addOverlayButton("Train", actions.x + 12, contractService ? by - 136 : by - 34,
+                    addOverlayButton("Train", actions.x + 12, contractService ? by - 170 : by - 34,
                             Math.max(120, actions.width - 24), 28,
                             "Open the Skills tab with this trainer's instruction available.", this::trainWithActiveNpc);
                 }
             }
             if (npc != null && PlayerRecruitmentAuthority.dialogueCandidate(npc)) {
                 PlayerRecruitmentAuthority.Quote hiring = PlayerRecruitmentAuthority.quote(this, npc);
-                addOverlayButton(hiring.actionLabel(), actions.x + 12, trainerService ? by - 68 : by - 34,
+                int hireY = by - (contractService ? (trainerService ? 204 : 170) : (trainerService ? 68 : 34));
+                addOverlayButton(hiring.actionLabel(), actions.x + 12, hireY,
                         Math.max(120, actions.width - 24), 28, hiring.explanation(),
                         this::toggleRecruitmentWithActiveNpc);
             }
@@ -4741,6 +4747,7 @@ class GamePanel extends LegacyPanelBridgeBase {
     }
 
     private void takeSelectedContainerItem() {
+        if (!requireLiveContainer()) return;
         ItemInstance inst = selectedContainerItem();
         if (inst == null) {
             logEvent("No container item selected.");
@@ -4750,7 +4757,9 @@ class GamePanel extends LegacyPanelBridgeBase {
             logEvent("Cannot take " + inst.displayName + ": carrying load is full.");
             return;
         }
-        ItemInstance moved = transferContainerItemByName(activeInteractionContainerId, null, inst.displayName, CONTAINER_PLAYER_INVENTORY, "Player inventory", inventory, "player took from interaction container");
+        ArrayList<String> source = CONTAINER_BASE_STORAGE.equals(activeInteractionContainerId) ? baseStorage : null;
+        ItemInstance moved = transferContainerItem(activeInteractionContainerId, source, inst.displayName,
+                CONTAINER_PLAYER_INVENTORY, "Player inventory", inventory, "player took from interaction container", inst.id);
         if (moved == null) {
             logEvent("Could not take " + inst.displayName + " from this container.");
             return;
@@ -4763,13 +4772,15 @@ class GamePanel extends LegacyPanelBridgeBase {
     }
 
     private void putSelectedInventoryItemIntoContainer() {
+        if (!requireLiveContainer()) return;
         String item = selectedInventoryItem();
         if (item == null) {
             logEvent("No carried item selected to put away.");
             return;
         }
         ensureActiveContainerReady();
-        ItemInstance moved = transferContainerItemByName(CONTAINER_PLAYER_INVENTORY, inventory, item, activeInteractionContainerId, activeInteractionTitleOrDefault(), null, "player put into interaction container");
+        ArrayList<String> destination = CONTAINER_BASE_STORAGE.equals(activeInteractionContainerId) ? baseStorage : null;
+        ItemInstance moved = transferContainerItemByName(CONTAINER_PLAYER_INVENTORY, inventory, item, activeInteractionContainerId, activeInteractionTitleOrDefault(), destination, "player put into interaction container");
         if (moved == null) {
             logEvent("Could not put " + item + " into " + activeInteractionTitleOrDefault() + ".");
             return;
@@ -4778,6 +4789,16 @@ class GamePanel extends LegacyPanelBridgeBase {
         logEvent("Put " + moved.displayName + " into " + activeInteractionTitleOrDefault() + ".");
         advanceTurn("puts " + moved.displayName + " away.");
         repaint();
+    }
+
+    private boolean requireLiveContainer() {
+        MapObjectState object = activeInteractionObject;
+        if (object == null) return CONTAINER_BASE_STORAGE.equals(activeInteractionContainerId);
+        if (world != null && world.mapObjects.contains(object)
+                && Math.max(Math.abs(playerX - object.x), Math.abs(playerY - object.y)) <= 1
+                && containerIdForInteractionObject(object).equals(activeInteractionContainerId)) return true;
+        logEvent("Approach the live container and reopen it before moving items.");
+        return false;
     }
 
     private String containerIdForInteractionObject(MapObjectState obj) {
@@ -4794,15 +4815,19 @@ class GamePanel extends LegacyPanelBridgeBase {
 
     private void ensureObjectContainerSeeded(MapObjectState obj, String containerId) {
         if (containerId == null || containerId.isBlank()) return;
+        boolean existed = itemContainers.containsKey(containerId);
         ensureContainer(containerId, obj == null ? containerId : safeLabel(obj.label, containerId));
-        if (containerItemCount(containerId) > 0 || obj == null) return;
+        if (obj == null) return;
         String type = canonicalObjectType(obj);
-        if (type.contains("contract")) {
+        if (!type.contains("contract") && !type.contains("vault")) return;
+        if (Boolean.parseBoolean(MapObjectState.stockValue(obj.stockState, "containerSeeded"))) return;
+        if (!existed && type.contains("contract")) {
             String item = MapObjectState.itemNameFromStock(obj.stockState);
             if (item != null && !item.isBlank()) addItemToContainerResult(containerId, safeLabel(obj.label, containerId), item, ItemProvenanceRecord.found(item, world, turn, safeLabel(obj.label, "contract object")), obj, "seed contract object container");
-        } else if (type.contains("vault")) {
+        } else if (!existed && type.contains("vault")) {
             addItemToContainerResult(containerId, safeLabel(obj.label, containerId), "Sealed bank lockbox", ItemProvenanceRecord.found("Sealed bank lockbox", world, turn, safeLabel(obj.label, "bank vault")), obj, "seed bank vault container");
         }
+        obj.stockState = MapObjectState.setStockFlag(obj.stockState, "containerSeeded", "true");
     }
 
     private void talkToActiveNpc() {
@@ -4843,6 +4868,7 @@ class GamePanel extends LegacyPanelBridgeBase {
     }
 
     void turnInContractWithActiveNpc() {
+        if (!requireLiveRepresentative()) return;
         ContractTurnInAuthority.TurnInResult result = ContractTurnInAuthority.turnInFirst(this, activeInteractionNpc);
         logEvent(result.message());
         if (result.success()) advanceTurn("turns in completed contract proof.");
@@ -4850,9 +4876,27 @@ class GamePanel extends LegacyPanelBridgeBase {
     }
 
     void acceptProductionContractWithActiveNpc() {
+        if (!requireLiveRepresentative()) return;
         FactionMarketContractAuthority.WorkResult result = FactionMarketContractAuthority.accept(this, activeInteractionNpc);
         logEvent(result.message());
         if (result.success()) advanceTurn("accepts faction market work.");
+        repaint();
+    }
+
+    private boolean requireLiveRepresentative() {
+        NpcEntity npc = activeInteractionNpc;
+        if (world != null && npc != null && npc.hp > 0 && npc.isFactionRepresentative()
+                && world.npcs.contains(npc)
+                && Math.max(Math.abs(playerX - npc.x), Math.abs(playerY - npc.y)) <= 1) return true;
+        logEvent("Approach a living faction representative before accepting or turning in work.");
+        return false;
+    }
+
+    void acceptLocalMission(String type) {
+        if (!requireLiveRepresentative()) return;
+        String problem = LocalMissionAuthority.accept(this, activeInteractionNpc, type);
+        if (problem != null) logEvent(problem);
+        else advanceTurn("accepts a local faction mission.");
         repaint();
     }
 
@@ -7770,6 +7814,12 @@ class GamePanel extends LegacyPanelBridgeBase {
     ItemInstance transferContainerItemByName(String fromContainerId, ArrayList<String> fromLegacy, String itemName,
                                              String toContainerId, String toLabel, ArrayList<String> toLegacy,
                                              String reason) {
+        return transferContainerItem(fromContainerId, fromLegacy, itemName, toContainerId, toLabel, toLegacy, reason, null);
+    }
+
+    private ItemInstance transferContainerItem(String fromContainerId, ArrayList<String> fromLegacy, String itemName,
+                                               String toContainerId, String toLabel, ArrayList<String> toLegacy,
+                                               String reason, String exactId) {
         if (itemName == null || itemName.isBlank()) return null;
         String access = ActorAccessAuthority.containerTransferProblem(this, fromContainerId, toContainerId, reason);
         if (access != null) { lastTargetingReport = access; return null; }
@@ -7782,7 +7832,8 @@ class GamePanel extends LegacyPanelBridgeBase {
             while (it.hasNext()) {
                 String id = it.next();
                 ItemInstance inst = itemInstances.get(id);
-                if (inst != null && fromContainerId.equals(inst.containerId) && ItemQuality.namesMatch(inst.displayName, itemName)) {
+                if (inst != null && fromContainerId.equals(inst.containerId)
+                        && (exactId == null ? ItemQuality.namesMatch(inst.displayName, itemName) : exactId.equals(id))) {
                     found = inst;
                     it.remove();
                     if (fromLegacy != null) {
@@ -7794,7 +7845,7 @@ class GamePanel extends LegacyPanelBridgeBase {
                 }
             }
         }
-        if (found == null && fromLegacy != null) {
+        if (found == null && fromLegacy != null && exactId == null) {
             for (Iterator<String> it = fromLegacy.iterator(); it.hasNext();) {
                 String s = it.next();
                 if (ItemQuality.namesMatch(s, itemName)) {

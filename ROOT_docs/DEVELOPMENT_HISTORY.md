@@ -1,5 +1,13 @@
 # Development History
 
+### Gameplay audit: local missions, finite loot and work away from camp (2026-11-30)
+
+- Representatives now issue playable recovery jobs and bounties in a reachable part of the loaded district. A recovery job places one sealed parcel and a bounty places an actual NPC whose defeat drops the identity chip. Market and production offers continue to use Take Work. The representative checks current-world presence and reach before accepting work or taking proof. A market delivery must return to its issuing district.
+- Contract parcels and bank vaults now seed once and keep an empty container after retrieval, including when reopened or loaded again. Container actions check the live fixture and its reach. Taking a selected unit moves its exact ID. Production orders use the carried unit's own quality and inspection record, so an inspected unit can be delivered without consuming a defective unit with the same name.
+- Assigned crew can finish staged construction and staffed fabrication while the player is on another floor. Offsite fabrication uses the facility's base storage and adds typed output with its own provenance. Work does not draw on the player's carried belongings. Camp projection preserves machine condition and capacity instead of reapplying the quality multipliers to saved values.
+- Headless checks exercised the mission callbacks, actual player combat, one-time proof pickup and payout, a matching representative on the wrong floor, and inspected versus defective production twins. The real-stairs disk-save journey verifies remotely completed construction, a completed fabrication batch, unchanged carried item IDs and restored output. The new transaction check runs in the Java 17 gate and the Gate 3 suite. Module positions were regenerated.
+- Open follow-up includes player animal acquisition and breeding, autonomous hauling across districts, and world-generation layout advisories. Recent animal-care and living-stock fixes from GitHub main were integrated before this pass.
+
 ### Gameplay audit: physical camp travel, storage access and faction continuity (2026-11-24)
 
 - Reproduced a real stair-travel defect: beds, machines, base stock, claimed-room state and scavenging cooldowns followed the player to another building floor. Camps now retain their own world coordinates, construction records, ownership history and exact stored item identities. Returning restores that camp; saving away from home and restarting preserves it without projecting it onto the loaded floor. Malformed camp payloads, missing containers and inconsistent/duplicated stored units are rejected.

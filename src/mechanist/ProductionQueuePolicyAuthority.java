@@ -111,6 +111,8 @@ final class ProductionQueuePolicyAuthority {
                 + " -> " + plan.label();
         if (plan.kind() == DestinationKind.BASE_STORAGE) {
             game.baseStorage.add(output);
+            game.addItemToContainerResult(GamePanel.CONTAINER_BASE_STORAGE, plan.label(), output, provenance, machine,
+                    "staffed production output routing");
             game.rememberItemProvenance(output, provenance);
             return;
         }
